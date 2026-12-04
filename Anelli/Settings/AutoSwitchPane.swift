@@ -9,8 +9,11 @@ struct AutoSwitchPane: View {
     var body: some View {
         Form {
             onOff
-            whenToSwitch
-            rotation
+            Group {
+                whenToSwitch
+                rotation
+            }
+            .disabled(!settings.autoSwitch)
         }
         .formStyle(.grouped)
         .task { await store.reloadConfig() }
@@ -27,7 +30,7 @@ struct AutoSwitchPane: View {
 
     private var whenToSwitch: some View {
         Section {
-            LabeledContent("Switch when a limit reaches") {
+            LabeledContent {
                 HStack(spacing: 10) {
                     Slider(value: threshold, in: Self.range) { editing in
                         guard !editing, let draftThreshold else { return }
@@ -37,15 +40,22 @@ struct AutoSwitchPane: View {
                     .accessibilityValue("\(Int(threshold.wrappedValue)) percent")
                     Text("\(Int(threshold.wrappedValue))%")
                         .monospacedDigit()
+                        .foregroundStyle(detailStyle)
                         .frame(width: 36, alignment: .trailing)
                 }
+            } label: {
+                Text("Switch when a limit reaches")
+                    .foregroundStyle(labelStyle)
             }
-            Picker("Switch to", selection: Binding(get: { store.target }, set: { target in
+            Picker(selection: Binding(get: { store.target }, set: { target in
                 Task { await store.setTarget(target) }
             })) {
                 ForEach(SwitchTarget.allCases, id: \.self) { target in
                     Text(target.title).tag(target)
                 }
+            } label: {
+                Text("Switch to")
+                    .foregroundStyle(labelStyle)
             }
         } header: {
             Text("When to Switch")
@@ -65,7 +75,7 @@ struct AutoSwitchPane: View {
                 Toggle(isOn: Binding(get: { account.inRotation }, set: { included in
                     Task { await store.setRotation(account.number, included: included) }
                 })) {
-                    Text(account.name) + Text(account.plan.map { " · \($0)" } ?? "").foregroundStyle(.secondary)
+                    Text(account.name) + Text(account.plan.map { " · \($0)" } ?? "").foregroundStyle(detailStyle)
                 }
                 .toggleStyle(.checkbox)
             }
@@ -75,6 +85,14 @@ struct AutoSwitchPane: View {
             Text("Claude Code picks up the new account the next time it starts, or within a few minutes.")
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private var labelStyle: HierarchicalShapeStyle {
+        settings.autoSwitch ? .primary : .tertiary
+    }
+
+    private var detailStyle: HierarchicalShapeStyle {
+        settings.autoSwitch ? .secondary : .tertiary
     }
 
     private static let range = Double(AutoSwitchThreshold.range.lowerBound) ... Double(AutoSwitchThreshold.range.upperBound)
