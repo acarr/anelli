@@ -1,5 +1,4 @@
 import AnelliCore
-import KeyboardShortcuts
 import SwiftUI
 
 struct GeneralPane: View {
@@ -13,7 +12,6 @@ struct GeneralPane: View {
         Form {
             startup
             notifications
-            shortcuts
             cswap
             updates
         }
@@ -39,13 +37,6 @@ struct GeneralPane: View {
             }
             Toggle("When auto-switch changes accounts", isOn: $settings.notifySwitch)
             Toggle("When a limit resets", isOn: $settings.notifyReset)
-        }
-    }
-
-    private var shortcuts: some View {
-        Section("Keyboard Shortcuts") {
-            KeyboardShortcuts.Recorder("Open menu", name: .openMenu)
-            KeyboardShortcuts.Recorder("Switch to best account", name: .switchToBest)
         }
     }
 

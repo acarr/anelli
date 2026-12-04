@@ -75,7 +75,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       # The newest release Xcode on the image (no betas). Swift 6 language mode,
-      # macOS 14 deployment target; KeyboardShortcuts needs Swift tools 6.2+.
+      # macOS 14 deployment target.
       - name: Select Xcode
         run: |
           set -euo pipefail

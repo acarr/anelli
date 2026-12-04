@@ -25,9 +25,6 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     exactVersion: 2.10.1
-  KeyboardShortcuts:
-    url: https://github.com/sindresorhus/KeyboardShortcuts
-    exactVersion: 3.1.0
 targets:
   Anelli:
     type: application
@@ -37,7 +34,6 @@ targets:
     dependencies:
       - package: AnelliCore
       - package: Sparkle
-      - package: KeyboardShortcuts
     # XcodeGen writes this Info.plist (git-ignored); Xcode adds the generated keys.
     info:
       path: Anelli/App/Info.plist

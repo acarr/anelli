@@ -1,6 +1,5 @@
 import AnelliCore
 import AppKit
-import KeyboardShortcuts
 import Observation
 
 @MainActor
@@ -46,8 +45,6 @@ final class AppController {
         followRefreshInterval()
         followAutoSwitch()
         followUsage()
-        KeyboardShortcuts.onKeyUp(for: .openMenu) { [weak self] in self?.statusItem?.openMenu() }
-        KeyboardShortcuts.onKeyUp(for: .switchToBest) { [weak self] in self?.run { await $0.store.switchToBest() } }
         activationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification,
             object: nil,
