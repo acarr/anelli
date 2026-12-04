@@ -66,6 +66,11 @@ public struct SwitchPayload: Decodable, Sendable, Equatable {
 public struct AccountReference: Decodable, Sendable, Equatable {
     public let number: Int?
     public let email: String?
+
+    public init(number: Int?, email: String?) {
+        self.number = number
+        self.email = email
+    }
 }
 
 public struct ConfigPayload: Decodable, Sendable, Equatable {

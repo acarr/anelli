@@ -10,10 +10,14 @@ final class AppController {
     private let options: LaunchOptions
     private let loginItem: LoginItem
     private let updater: Updater
+    private let notifier: Notifier
+    private var usageWatch = UsageWatch()
+    private var exhaustionReported = false
     private var statusItem: StatusItemController?
     private var scheduler: RefreshScheduler?
     private var settingsWindow: SettingsWindowController?
     private var activationObserver: (any NSObjectProtocol)?
+    private lazy var supervisor = AutoSwitchSupervisor(pidFile: Self.pidFile) { [weak self] event in self?.handle(event) }
     private lazy var addAccountFlow = AddAccountFlow(store: store) { [weak self] arguments in self?.signIn(arguments) }
 
     init(options: LaunchOptions) {
@@ -24,6 +28,11 @@ final class AppController {
         store = AccountStore(source: options.source { settings.cswapPath })
         loginItem = LoginItem(defaults: defaults)
         updater = Updater()
+        notifier = Notifier(isEnabled: options.demo == nil)
+    }
+
+    func stop() {
+        supervisor.stop()
     }
 
     func start() {
@@ -34,6 +43,8 @@ final class AppController {
         let scheduler = RefreshScheduler { [weak self] in await self?.store.refresh() }
         self.scheduler = scheduler
         followRefreshInterval()
+        followAutoSwitch()
+        followUsage()
         KeyboardShortcuts.onKeyUp(for: .openMenu) { [weak self] in self?.statusItem?.openMenu() }
         KeyboardShortcuts.onKeyUp(for: .switchToBest) { [weak self] in self?.run { await $0.store.switchToBest() } }
         activationObserver = NotificationCenter.default.addObserver(
@@ -66,6 +77,68 @@ final class AppController {
         } onChange: { [weak self] in
             Task { @MainActor in self?.followRefreshInterval() }
         }
+    }
+
+    private func followAutoSwitch() {
+        withObservationTracking {
+            let wanted = settings.autoSwitch && store.phase == .ready
+            run { controller in
+                let executable = wanted ? await controller.autoSwitchExecutable() : nil
+                controller.supervisor.run(executable)
+            }
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.followAutoSwitch() }
+        }
+    }
+
+    private func autoSwitchExecutable() async -> URL? {
+        guard let client = await store.source.client(), client.executable != CSwapSource.demoExecutable else { return nil }
+        return client.executable
+    }
+
+    private func followUsage() {
+        withObservationTracking {
+            _ = store.updatedAt
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.checkUsage()
+                self?.followUsage()
+            }
+        }
+    }
+
+    private func checkUsage() {
+        let accounts = store.accounts
+        let nearLimit = usageWatch.nearLimitAlerts(for: accounts, warnAt: settings.warnAt, now: Date())
+        let resets = usageWatch.resetAlerts(for: accounts, warnAt: settings.warnAt)
+        notifier.post((settings.notifyNearLimit ? nearLimit : []) + (settings.notifyReset ? resets : []))
+    }
+
+    private func handle(_ event: AutoSwitchEvent) {
+        switch event {
+        case let .switched(from, to):
+            exhaustionReported = false
+            if settings.notifySwitch {
+                notifier.post([.switched(from: from, to: to, accounts: store.accounts)])
+            }
+            run { await $0.store.refresh() }
+        case .allExhausted:
+            guard !exhaustionReported else { return }
+            exhaustionReported = true
+            if settings.notifySwitch {
+                notifier.post([.allExhausted])
+            }
+        case .quarantined:
+            run { await $0.store.refresh() }
+        case .failed, .other:
+            break
+        }
+    }
+
+    private static var pidFile: URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return support.appending(path: Bundle.main.bundleIdentifier ?? "Anelli").appending(path: "cswap-auto.pid")
     }
 
     private func handlers() -> MenuHandlers {

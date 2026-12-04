@@ -11,6 +11,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.controller = controller
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        controller?.stop()
+    }
+
     private static var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
