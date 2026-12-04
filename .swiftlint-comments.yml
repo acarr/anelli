@@ -1,0 +1,26 @@
+# The Swift that `.swiftlint.yml` does not lint (tests, the package manifest,
+# Swift scripts) still has one rule: no comments. `scripts/lint.sh` runs this
+# file after `.swiftlint.yml`.
+#
+# `no_comments` here must be the same as in `.swiftlint.yml`, and every Swift
+# file in the repository must be under one of the two files' `included`:
+# `scripts/tests/comment_rules_test.rb` checks both.
+
+included:
+  - AnelliTests
+  - Packages/AnelliCore/Package.swift
+  - Packages/AnelliCore/Tests
+  - scripts
+excluded:
+  - "**/.build"
+
+only_rules:
+  - custom_rules
+
+custom_rules:
+  no_comments:
+    name: "No comments"
+    regex: '(?<![:/])//+(?! ?(MARK|swiftlint|periphery|swiftformat|swift-tools-version):)|/\*'
+    match_kinds: [comment, doccomment]
+    message: "Comments go stale and nothing checks them. Say it in code: a name, a type, or a test that fails when the rule breaks. For a platform quirk, write the test that fails without the fix. Do not edit an old comment: delete it. Allowed: `// MARK:` and tool directives with their reason (`// swiftlint:disable:next <rule> - <reason>`, `// periphery:ignore - <reason>`)."
+    severity: error

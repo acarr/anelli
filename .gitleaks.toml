@@ -1,0 +1,6 @@
+# gitleaks config for `CI: Lint` (.github/workflows/ci-lint.yml).
+# Extends the default ruleset. Allowlist only proven false positives, one
+# entry each, with the reason. A real secret is rotated, never allowlisted.
+
+[extend]
+useDefault = true

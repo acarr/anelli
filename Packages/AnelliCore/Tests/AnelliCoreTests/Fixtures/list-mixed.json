@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "activeAccountNumber": 1,
+  "accounts": [
+    {
+      "number": 1,
+      "email": "work@example.com",
+      "alias": "Work",
+      "organizationName": "Example Co",
+      "organizationUuid": "00000000-0000-4000-8000-000000000001",
+      "isOrganization": true,
+      "active": true,
+      "usageStatus": "ok",
+      "usage": {
+        "sevenDay": { "pct": 61.0, "resetsAt": "2026-12-08T15:00:00.356700+00:00", "countdown": "3d 22h", "clock": "Dec 8 10:00" },
+        "scoped": [
+          { "pct": 30.0, "resetsAt": "2026-12-08T15:00:00.356850+00:00", "name": "Fable" }
+        ]
+      },
+      "loginExpiresAt": "2026-12-31T08:43:50Z",
+      "plan": { "label": "Ultra", "tier": "default_claude_max_20x", "expired": false, "fetchedAt": "2026-12-04T05:32:25Z" },
+      "usageFetchedAt": "2026-12-04T17:00:00Z",
+      "usageAgeSeconds": 0.0
+    },
+    {
+      "number": 2,
+      "email": "personal@example.com",
+      "alias": "Personal",
+      "organizationName": "",
+      "organizationUuid": "",
+      "isOrganization": false,
+      "active": false,
+      "usageStatus": "ok",
+      "usage": {
+        "fiveHour": { "pct": 8.0, "resetsAt": "2026-12-04T19:15:00Z" },
+        "sevenDay": { "pct": 23.4, "resetsAt": "2026-12-06T09:00:00Z" }
+      },
+      "plan": { "label": "Pro", "tier": "default_claude_pro", "expired": false, "fetchedAt": "2026-12-04T05:32:25Z" },
+      "usageFetchedAt": "2026-12-04T16:58:00Z",
+      "usageAgeSeconds": 120.0
+    },
+    {
+      "number": 3,
+      "email": "backup@example.com",
+      "alias": "Backup",
+      "organizationName": "",
+      "organizationUuid": "",
+      "isOrganization": false,
+      "active": false,
+      "usageStatus": "ok",
+      "usage": {
+        "fiveHour": { "pct": 0.0, "resetsAt": null },
+        "sevenDay": { "pct": 4.0, "resetsAt": "2026-12-10T16:00:00Z" }
+      },
+      "plan": { "label": "Max", "tier": "default_claude_max_5x", "expired": false, "fetchedAt": "2026-12-04T05:32:25Z" },
+      "usageFetchedAt": "2026-12-04T16:58:00Z",
+      "usageAgeSeconds": 120.0
+    },
+    {
+      "number": 4,
+      "email": "spare@example.com",
+      "organizationName": "",
+      "organizationUuid": "",
+      "isOrganization": false,
+      "active": false,
+      "disabled": true,
+      "usageStatus": "relogin_required",
+      "usage": null,
+      "lastGoodUsage": {
+        "fiveHour": { "pct": 40.0, "resetsAt": "2026-12-04T18:00:00Z" },
+        "sevenDay": { "pct": 70.0, "resetsAt": "2026-12-07T12:00:00Z" }
+      },
+      "lastGoodFetchedAt": "2026-12-03T10:00:00Z",
+      "loginExpiresAt": "2026-12-02T08:00:00Z",
+      "plan": { "label": "Pro", "tier": "default_claude_pro", "expired": false, "fetchedAt": "2026-12-03T05:32:25Z" }
+    },
+    {
+      "number": 5,
+      "email": "api-key-5@token.local",
+      "organizationName": "",
+      "organizationUuid": "",
+      "isOrganization": false,
+      "active": false,
+      "usageStatus": "api_key",
+      "usage": null
+    },
+    {
+      "number": 6,
+      "email": "offline@example.com",
+      "organizationName": "",
+      "organizationUuid": "",
+      "isOrganization": false,
+      "active": false,
+      "usageStatus": "unavailable",
+      "usage": null,
+      "usageError": "http-429",
+      "usageRetryAt": "2026-12-04T17:10:00Z"
+    }
+  ]
+}

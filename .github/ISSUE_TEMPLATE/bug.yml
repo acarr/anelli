@@ -1,0 +1,34 @@
+name: Bug report
+description: Something in Anelli doesn't work the way it should
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: anelli
+    attributes:
+      label: Anelli version
+      description: Settings → General, or the About box.
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+    validations:
+      required: true
+  - type: input
+    id: cswap
+    attributes:
+      label: claude-swap version
+      description: The output of `cswap --version`.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        Please don't paste account emails, tokens or `cswap export` files. For a security problem, use **Report a vulnerability** on the Security tab instead of an issue.

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Problems with switching itself, logins or claude-swap
+    url: https://github.com/realiti4/claude-swap/issues
+    about: Anelli only shows what claude-swap reports. Account switching, logins and usage numbers come from claude-swap.
+  - name: Security problem
+    url: https://github.com/acarr/anelli/security/advisories/new
+    about: Report it privately, please.

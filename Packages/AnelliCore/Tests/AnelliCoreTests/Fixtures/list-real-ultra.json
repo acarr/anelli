@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "activeAccountNumber": 1,
+  "accounts": [
+    {
+      "number": 1,
+      "email": "work@example.com",
+      "organizationName": "work@example.com's Organization",
+      "organizationUuid": "00000000-0000-4000-8000-000000000001",
+      "isOrganization": true,
+      "active": true,
+      "usageStatus": "ok",
+      "usage": {
+        "sevenDay": {
+          "pct": 52.0,
+          "resetsAt": "2026-12-05T15:00:00.311458+00:00",
+          "countdown": "1d 7h",
+          "clock": "Dec 5 10:00",
+          "expectedPct": 81.1,
+          "aheadOfPace": false,
+          "projectedExhaustionAt": "2026-12-09T13:04:39Z",
+          "willLastToReset": true
+        },
+        "scoped": [
+          {
+            "pct": 20.0,
+            "resetsAt": "2026-12-05T15:00:00.311615+00:00",
+            "countdown": "1d 7h",
+            "clock": "Dec 5 10:00",
+            "expectedPct": 81.1,
+            "aheadOfPace": false,
+            "projectedExhaustionAt": "2026-12-27T00:24:06Z",
+            "willLastToReset": true,
+            "name": "Fable"
+          }
+        ]
+      },
+      "loginExpiresAt": "2026-12-31T08:43:50Z",
+      "plan": {
+        "label": "Ultra",
+        "tier": "default_claude_max_20x",
+        "organizationType": "claude_max",
+        "billingType": "stripe_subscription",
+        "subscriptionStatus": "active",
+        "planDisplayName": "Ultra",
+        "expired": false,
+        "fetchedAt": "2026-12-04T05:32:25Z"
+      },
+      "usageFetchedAt": "2026-12-04T07:16:49Z",
+      "usageAgeSeconds": 0.0
+    },
+    {
+      "number": 2,
+      "email": "personal@example.com",
+      "organizationName": "personal@example.com's Organization",
+      "organizationUuid": "00000000-0000-4000-8000-000000000002",
+      "isOrganization": true,
+      "active": false,
+      "usageStatus": "ok",
+      "usage": {
+        "sevenDay": {
+          "pct": 11.0,
+          "resetsAt": "2026-12-10T16:00:00.549989+00:00",
+          "countdown": "6d 8h",
+          "clock": "Dec 10 11:00"
+        },
+        "scoped": [
+          {
+            "pct": 10.0,
+            "resetsAt": "2026-12-10T15:59:59.550131+00:00",
+            "countdown": "6d 8h",
+            "clock": "Dec 10 10:59",
+            "name": "Fable"
+          }
+        ]
+      },
+      "loginExpiresAt": "2026-12-30T15:54:56Z",
+      "plan": {
+        "label": "Ultra",
+        "tier": "default_claude_max_20x",
+        "organizationType": "claude_max",
+        "billingType": "stripe_subscription",
+        "subscriptionStatus": "active",
+        "planDisplayName": "Ultra",
+        "expired": false,
+        "fetchedAt": "2026-12-04T05:32:25Z"
+      },
+      "usageFetchedAt": "2026-12-04T07:16:49Z",
+      "usageAgeSeconds": 0.0
+    }
+  ]
+}

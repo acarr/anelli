@@ -1,0 +1,177 @@
+name: "CI: macOS"
+
+# Builds the app and runs its tests (AnelliTests, app-hosted) and AnelliCore's
+# own tests with `swift test`; fails on unused code (Periphery) and on any Swift
+# warning. The app's line coverage goes in the job summary; it is not a gate.
+#
+# GitHub-hosted runners only. A public repo must never run fork PRs on a
+# self-hosted Mac. Builds are ad hoc signed (CODE_SIGN_IDENTITY "-" in
+# project.yml): no keychain, no secrets. No caches: every run builds cold.
+#
+# No `on: paths` filter on purpose: a required check filtered out at `on:` stays
+# pending forever. The `Changes (macOS)` job filters instead; a job skipped by
+# `if:` reports as skipped, which satisfies a required check.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Changes (macOS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # dorny/paths-filter lists the PR's files via the API
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            app:
+              - 'Anelli/**'
+              - 'AnelliTests/**'
+              - 'Packages/**'
+              - 'project.yml'
+              - '.periphery.yml'
+              - 'scripts/coverage.rb'
+              - '.github/workflows/ci-macos.yml'
+
+  build-and-test:
+    name: Build + unit tests
+    runs-on: macos-26
+    needs: changes
+    # Pushes to main and manual runs always build. PRs build only when app code
+    # changed, and never as drafts — marking a PR ready re-triggers.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (needs.changes.outputs.app == 'true' && github.event.pull_request.draft == false)
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve build paths
+        run: |
+          {
+            echo "DERIVED_DATA=$GITHUB_WORKSPACE/build"
+            echo "RESULT_BUNDLE=$RUNNER_TEMP/AnelliTests.xcresult"
+            echo "COVERAGE_DIR=$RUNNER_TEMP/coverage"
+          } >> "$GITHUB_ENV"
+
+      # The newest release Xcode on the image (no betas). Swift 6 language mode,
+      # macOS 14 deployment target; KeyboardShortcuts needs Swift tools 6.2+.
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      # The project is generated (Anelli.xcodeproj is not in git). XcodeGen is the
+      # release zip, checked against its sha256. Bump the version and sha256 together.
+      - name: Generate the project (XcodeGen)
+        env:
+          XCODEGEN_VERSION: 2.45.4
+          XCODEGEN_SHA256: 090ec29491aad50aec10631bf6e62253fed733c50f3aab0f5ffc86bc170bdbef
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" generate --quiet
+
+      - name: AnelliCore tests
+        run: |
+          set -o pipefail
+          swift test --package-path Packages/AnelliCore -Xswiftc -warnings-as-errors 2>&1 | tee "$RUNNER_TEMP/build-core.log"
+
+      - name: Build + unit tests (AnelliTests)
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Anelli.xcodeproj \
+            -scheme Anelli \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -derivedDataPath "$DERIVED_DATA" \
+            -resultBundlePath "$RESULT_BUNDLE" \
+            -enableCodeCoverage YES \
+            WARNINGS_AS_ERRORS=YES \
+            COMPILER_INDEX_STORE_ENABLE=YES \
+            -quiet 2>&1 | tee "$RUNNER_TEMP/build-app.log"
+
+      - name: Coverage
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d "$RESULT_BUNDLE" ]; then
+            echo "No result bundle: the tests never ran."
+            exit 0
+          fi
+          mkdir -p "$COVERAGE_DIR"
+          xcrun xccov view --report --json "$RESULT_BUNDLE" > "$COVERAGE_DIR/coverage.json"
+          ruby scripts/coverage.rb --files "$COVERAGE_DIR/coverage.json" > "$COVERAGE_DIR/coverage.md"
+          { echo "## App test coverage"; echo; cat "$COVERAGE_DIR/coverage.md"; } >> "$GITHUB_STEP_SUMMARY"
+
+      # Periphery reads the index the build above wrote. Config: .periphery.yml.
+      - name: Periphery (unused code)
+        env:
+          PERIPHERY_VERSION: 3.8.0
+          PERIPHERY_SHA256: 07d4e286e31dd79164df39097e0b59f533c94badbe18158464a455ea88a166d7
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/periphery.zip" \
+            "https://github.com/peripheryapp/periphery/releases/download/${PERIPHERY_VERSION}/periphery-${PERIPHERY_VERSION}.zip"
+          echo "${PERIPHERY_SHA256}  $RUNNER_TEMP/periphery.zip" | shasum -a 256 -c -
+          unzip -q -o "$RUNNER_TEMP/periphery.zip" -d "$RUNNER_TEMP/periphery"
+          "$RUNNER_TEMP/periphery/periphery" scan --skip-build --strict --format github-actions \
+            --index-store-path "$DERIVED_DATA/Index.noindex/DataStore"
+
+      # -warnings-as-errors does not promote every warning (concurrency
+      # diagnostics downgraded by @preconcurrency stay warnings). Fail on any
+      # Swift warning in our own code; package warnings are not ours to fix.
+      - name: No Swift warnings
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          logs=("$RUNNER_TEMP"/build-*.log)
+          if [ ${#logs[@]} -eq 0 ]; then
+            echo "No build logs: the job failed before any build ran."
+            exit 0
+          fi
+          plain=$(sed -E 's/\x1b\[[0-9;]*m//g' "${logs[@]}")
+          warnings=$(printf '%s\n' "$plain" | grep -E '\.swift:[0-9]+:[0-9]+: warning:' | grep -v '/SourcePackages/' | sort -u || true)
+          if [ -n "$warnings" ]; then
+            echo "$warnings"
+            echo "::error::The build printed Swift warnings. Fix them: not every warning becomes an error."
+            exit 1
+          fi
+          echo "No Swift warnings."
+
+      - name: Upload xcresult on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anelli-tests-xcresult
+          path: ${{ env.RESULT_BUNDLE }}
+          if-no-files-found: ignore
+          retention-days: 7

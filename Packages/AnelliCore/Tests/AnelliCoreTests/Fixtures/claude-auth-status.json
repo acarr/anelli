@@ -1,0 +1,8 @@
+{
+  "loggedIn": true,
+  "authMethod": "claude.ai",
+  "apiProvider": "firstParty",
+  "email": "work@example.com",
+  "subscriptionType": "max",
+  "planTier": "max_20x"
+}

@@ -1,0 +1,209 @@
+# SwiftLint — a curated rule set, not the default 200+. Adopted from Todopad.
+# `make lint` runs it; CI: Lint runs the same version on Linux. Both go
+# through `scripts/lint.sh`, which also runs `.swiftlint-comments.yml`.
+#
+# Two tiers:
+#   - Errors block the PR: crash risks, correctness traps, idioms that are
+#     always better, and legibility. Fix the code. Disable a line only for a
+#     real invariant the linter can't see, with the reason in the directive:
+#     `// swiftlint:disable:next <rule> - <reason>`.
+#   - Size rules warn, with an error ceiling.
+#
+# Tests are not linted here: force unwraps and long test types are normal
+# there. They still have the no-comments rule (`.swiftlint-comments.yml`).
+
+included:
+  - Anelli
+  - Packages/AnelliCore/Sources
+excluded:
+  - "**/.build"
+
+only_rules:
+  # Crash risks
+  - force_cast
+  - force_try
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  # Correctness
+  - discarded_notification_center_observer
+  - duplicate_enum_cases
+  - duplicate_imports
+  - duplicated_key_in_dictionary_literal
+  - identical_operands
+  - notification_center_detachment
+  - private_swiftui_state
+  - unhandled_throwing_task
+  - unowned_variable_capture
+  - unused_closure_parameter
+  - unused_optional_binding
+  - unused_setter_value
+  # Idioms
+  - contains_over_filter_count
+  - contains_over_first_not_nil
+  - contains_over_range_nil_comparison
+  - empty_count
+  - first_where
+  - last_where
+  - legacy_cggeometry_functions
+  - legacy_constructor
+  - legacy_random
+  - reduce_boolean
+  - sorted_first_last
+  - toggle_bool
+  - unused_enumerated
+  # Legibility: return early, flat code
+  - superfluous_else
+  - no_empty_block
+  - control_statement
+  # Legibility: less code
+  - direct_return
+  - implicit_return
+  - redundant_type_annotation
+  - explicit_init
+  - empty_string
+  - prefer_key_path
+  # Legibility: names that explain themselves
+  - identifier_name
+  - anonymous_argument_in_multiline_closure
+  - discouraged_none_name
+  - type_name
+  # Legibility: clear signatures and types
+  - large_tuple
+  - discouraged_optional_boolean
+  - unneeded_escaping
+  - unneeded_throws_rethrows
+  - lower_acl_than_parent
+  # Legibility: read at a glance
+  - line_length
+  # Size
+  - closure_body_length
+  - cyclomatic_complexity
+  - file_length
+  - function_body_length
+  - function_parameter_count
+  - nesting
+  - type_body_length
+  # Anelli's own (custom_rules below)
+  - custom_rules
+
+force_cast: error
+force_try: error
+force_unwrapping: error
+implicitly_unwrapped_optional: error
+discarded_notification_center_observer: error
+duplicate_enum_cases: error
+duplicate_imports: error
+duplicated_key_in_dictionary_literal: error
+identical_operands: error
+notification_center_detachment: error
+private_swiftui_state: error
+unhandled_throwing_task: error
+unowned_variable_capture: error
+unused_closure_parameter: error
+unused_optional_binding: error
+unused_setter_value: error
+contains_over_filter_count: error
+contains_over_first_not_nil: error
+contains_over_range_nil_comparison: error
+empty_count: error
+first_where: error
+last_where: error
+legacy_cggeometry_functions: error
+legacy_constructor: error
+legacy_random: error
+reduce_boolean: error
+sorted_first_last: error
+toggle_bool: error
+unused_enumerated: error
+superfluous_else: error
+no_empty_block:
+  severity: error
+  disabled_block_types: [function_bodies, initializer_bodies, closure_blocks]
+control_statement: error
+direct_return: error
+implicit_return: error
+redundant_type_annotation: error
+explicit_init: error
+empty_string: error
+prefer_key_path: error
+identifier_name:
+  min_length:
+    error: 3
+  excluded: ["^(db|id|x|y|z|i|j|at|to|up|dx|dy|[xy][0-2])$"]
+anonymous_argument_in_multiline_closure: error
+discouraged_none_name: error
+type_name:
+  min_length:
+    error: 3
+discouraged_optional_boolean: error
+unneeded_escaping: error
+unneeded_throws_rethrows: error
+lower_acl_than_parent: error
+# One level each: a warning equal to the error makes every case an error.
+large_tuple:
+  warning: 2
+  error: 2
+line_length:
+  warning: 140
+  error: 140
+  ignores_urls: true
+  ignores_comments: true
+  ignores_multiline_strings: true
+
+# Size rules warn, with an error ceiling. Anelli started clean, so the
+# ceilings are low: split a file or a function before it reaches them.
+file_length:
+  warning: 400
+  error: 600
+  ignore_comment_only_lines: true
+type_body_length:
+  warning: 250
+  error: 400
+function_body_length:
+  warning: 50
+  error: 100
+cyclomatic_complexity:
+  warning: 10
+  error: 20
+  ignores_case_statements: true
+function_parameter_count:
+  warning: 6
+  error: 8
+closure_body_length:
+  warning: 40
+  error: 80
+nesting:
+  type_level: 2
+  function_level: 3
+
+custom_rules:
+  no_comments:
+    name: "No comments"
+    regex: '(?<![:/])//+(?! ?(MARK|swiftlint|periphery|swiftformat|swift-tools-version):)|/\*'
+    match_kinds: [comment, doccomment]
+    message: "Comments go stale and nothing checks them. Say it in code: a name, a type, or a test that fails when the rule breaks. For a platform quirk, write the test that fails without the fix. Do not edit an old comment: delete it. Allowed: `// MARK:` and tool directives with their reason (`// swiftlint:disable:next <rule> - <reason>`, `// periphery:ignore - <reason>`)."
+    severity: error
+  unchecked_concurrency:
+    name: "No unchecked concurrency"
+    regex: '@unchecked Sendable|nonisolated\(unsafe\)|\bassumeIsolated\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "This turns off the compiler's data-race check. Use an actor, @MainActor or a Mutex. When none can work, disable this rule on the line with the reason it is safe: `// swiftlint:disable:next unchecked_concurrency - <reason>`."
+    severity: error
+  no_unlabeled_bool_parameter:
+    name: "Bool parameters have a label"
+    regex: '(?<!override )\b(?:func\s+[^\s(<]+|init[?!]?)\s*(?:<[^>]*>)?\s*\((?:[^()]|\([^()]*\))*?(?<![\w.])_\s+\w+\s*:\s*(?:inout\s+)?Bool\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "A bare true or false at the call site says nothing. Give the Bool a label (`mark(row, done: true)`) or use an enum."
+    severity: error
+  no_abbreviations:
+    name: "Words, not abbreviations"
+    regex: '(?:\b(?:let|var|func|case)\s+|[(,]\s*(?:\w+\s+)?|\{\s*(?:\w+\s*,\s*)*)(?:ctx|mgr|svc|btn|tmp|val|num|cnt|idx|str|arr|dict|msg|err|req|res|cb|fn|evt|obj|elem|ptr|buf|cfg|vc|lbl|img)\b(?=\s*(?:[:=(<,{)]|in\b))'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Write the word out (`error`, not `err`). A name saves a few letters once and costs the reader every time."
+    severity: error
+  unowned_reference:
+    name: "No unowned stored references"
+    regex: '\bunowned(\((un)?safe\))?\s+(\w+(\(\w+\))?\s+)*(let|var)\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "An `unowned` reference crashes the app when its object is gone. Use `weak var` and handle nil. When the owner always outlives this object, disable the rule on the line with the reason: `// swiftlint:disable:next unowned_reference - <why the owner outlives it>`."
+    severity: error

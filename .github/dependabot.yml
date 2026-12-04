@@ -1,0 +1,16 @@
+# Dependabot: GitHub Actions only. The actions are pinned to commit SHAs; this
+# keeps the pins current. Its PRs need a maintainer to merge, like any other.
+# SwiftPM is left out on purpose: Sparkle and KeyboardShortcuts are pinned to
+# exact versions in project.yml, which Dependabot can't read. Bump them by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    labels: [dependencies, skip-changelog]
+    groups:
+      actions:
+        patterns: ["*"]

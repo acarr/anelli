@@ -1,0 +1,7 @@
+{"schemaVersion": 1, "event": "poll", "ts": "2026-12-04T17:00:00Z", "threshold": 90.0}
+{"schemaVersion": 1, "event": "switch", "ts": "2026-12-04T17:01:00Z", "trigger": "proactive", "from": {"number": 2, "email": "personal@example.com"}, "to": {"number": 3, "email": "backup@example.com"}, "warnings": [], "dryRun": false}
+{"schemaVersion": 1, "event": "switch", "ts": "2026-12-04T17:02:00Z", "trigger": "proactive", "from": {"number": 3, "email": "backup@example.com"}, "to": {"number": 1, "email": "work@example.com"}, "warnings": [], "dryRun": true}
+{"schemaVersion": 1, "event": "account-quarantined", "ts": "2026-12-04T17:03:00Z", "number": "4", "email": "spare@example.com", "reason": "invalid_grant"}
+{"schemaVersion": 1, "event": "no-switch", "ts": "2026-12-04T17:04:00Z", "reason": "cooldown", "detail": ""}
+{"schemaVersion": 1, "event": "error", "ts": "2026-12-04T17:05:00Z", "message": "network unreachable", "transient": true}
+not json at all

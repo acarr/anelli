@@ -1,0 +1,24 @@
+# SwiftFormat: whitespace and punctuation only. `make format` rewrites files;
+# `make format-check` and CI: Lint check them with the pinned version.
+#
+# The rules are an allowlist, not SwiftFormat's defaults, so a new release
+# can't start rewriting code on its own. Deliberately left out:
+#   consecutiveSpaces  — would flatten aligned tables
+#   modifierOrder, redundant*, wrap*, hoist*  — they rewrite code, not whitespace
+--min-version 0.63.0
+--swift-version 6.2
+--rules blankLinesAroundMark,blankLinesAtEndOfScope,blankLinesBetweenScopes,braces
+--rules consecutiveBlankLines,elseOnSameLine,emptyBraces,indent,leadingDelimiters
+--rules linebreakAtEndOfFile,semicolons,spaceAroundBraces,spaceAroundBrackets
+--rules spaceAroundComments,spaceAroundGenerics,spaceAroundOperators,spaceAroundParens
+--rules spaceInsideBraces,spaceInsideBrackets,spaceInsideComments,spaceInsideGenerics
+--rules spaceInsideParens,trailingCommas,trailingSpace
+
+--indent 4
+--ifdef no-indent
+--indent-strings true
+--ranges preserve
+--semicolons inline-only
+--trailing-commas collections-only
+
+--exclude .build,build,build-*,DerivedData,design-reference

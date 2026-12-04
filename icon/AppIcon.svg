@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Anelli app icon: a single ring of pasta in tomato sauce">
+  <defs>
+    <radialGradient id="an-sauce" cx="42%" cy="34%" r="78%">
+      <stop offset="0" stop-color="#ef5a3c"></stop>
+      <stop offset="0.6" stop-color="#d23a26"></stop>
+      <stop offset="1" stop-color="#a6271a"></stop>
+    </radialGradient>
+    <linearGradient id="an-pasta" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd27a"></stop>
+      <stop offset="0.55" stop-color="#f3ad3f"></stop>
+      <stop offset="1" stop-color="#d9862a"></stop>
+    </linearGradient>
+    <linearGradient id="an-shine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"></stop>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"></stop>
+    </linearGradient>
+    <clipPath id="an-squircle"><rect x="100" y="100" width="824" height="824" rx="185"></rect></clipPath>
+  </defs>
+  <g clip-path="url(#an-squircle)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#an-sauce)"></rect>
+    <ellipse cx="300" cy="250" rx="70" ry="26" fill="#ffffff" opacity="0.08" transform="rotate(-18 300 250)"></ellipse>
+    <ellipse cx="760" cy="800" rx="90" ry="30" fill="#000000" opacity="0.06" transform="rotate(-18 760 800)"></ellipse>
+    <g transform="rotate(-14 512 512)">
+      <ellipse cx="520" cy="560" rx="262" ry="214" fill="none" stroke="#5e130b" stroke-opacity="0.35" stroke-width="128"></ellipse>
+      <ellipse cx="512" cy="520" rx="262" ry="214" fill="none" stroke="url(#an-pasta)" stroke-width="128"></ellipse>
+      <!-- light comes from the top left -->
+      <!-- core shadow: outer edge of the lower-right arc, facing away from the light -->
+      <path d="M805.2 610.3 A312 264 0 0 1 356 748.6" fill="none" stroke="#a8521a" stroke-opacity="0.45" stroke-width="22" stroke-linecap="round"></path>
+      <!-- shade on the inner edge of the upper-left arc: that wall faces away from the light -->
+      <path d="M310.1 492.7 A205 157 0 0 1 614.5 384" fill="none" stroke="#a85a18" stroke-opacity="0.6" stroke-width="16" stroke-linecap="round"></path>
+      <!-- main highlight: outer edge of the upper-left arc, the side facing the light -->
+      <path d="M222.5 477.3 A294 246 0 0 1 563.1 277.7" fill="none" stroke="url(#an-shine)" stroke-width="30" stroke-linecap="round"></path>
+      <!-- secondary highlight: inner edge of the lower-right arc, which also faces up-left -->
+      <path d="M718.8 548.1 A210 162 0 0 1 548.5 679.5" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="14" stroke-linecap="round"></path>
+      <circle cx="700" cy="640" r="13" fill="#c8331f" opacity="0.75"></circle>
+      <circle cx="340" cy="660" r="9" fill="#c8331f" opacity="0.65"></circle>
+      <circle cx="660" cy="350" r="7" fill="#c8331f" opacity="0.55"></circle>
+    </g>
+  </g>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#000000" stroke-opacity="0.12"></rect>
+</svg>

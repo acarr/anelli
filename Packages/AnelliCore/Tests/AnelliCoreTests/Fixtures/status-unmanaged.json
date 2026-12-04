@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "active": {
+    "number": null,
+    "email": "new@example.com",
+    "organizationName": "",
+    "organizationUuid": "",
+    "isOrganization": false,
+    "managed": false,
+    "usageStatus": "unavailable",
+    "usage": null
+  },
+  "totalManagedAccounts": 3
+}

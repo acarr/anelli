@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "activeAccountNumber": 2,
+  "accounts": [
+    {
+      "number": 1,
+      "email": "work@example.com",
+      "alias": "Work",
+      "active": false,
+      "usageStatus": "ok",
+      "usage": { "sevenDay": { "pct": 61.0, "resetsAt": "2026-12-08T15:00:00Z" } },
+      "plan": { "label": "Ultra", "tier": "default_claude_max_20x" }
+    },
+    {
+      "number": 2,
+      "email": "personal@example.com",
+      "alias": "Personal",
+      "active": true,
+      "usageStatus": "ok",
+      "usage": {
+        "fiveHour": { "pct": 88.0, "resetsAt": "2026-12-04T22:40:00Z" },
+        "sevenDay": { "pct": 47.0, "resetsAt": "2026-12-06T09:00:00Z" }
+      },
+      "plan": { "label": "Pro", "tier": "default_claude_pro" }
+    },
+    {
+      "number": 3,
+      "email": "backup@example.com",
+      "alias": "Backup",
+      "active": false,
+      "usageStatus": "ok",
+      "usage": {
+        "fiveHour": { "pct": 12.0, "resetsAt": "2026-12-04T20:00:00Z" },
+        "sevenDay": { "pct": 9.0, "resetsAt": "2026-12-10T16:00:00Z" }
+      },
+      "plan": { "label": "Max", "tier": "default_claude_max_5x" }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+.DS_Store
+build/
+DerivedData/
+.build/
+*.xcodeproj
+Anelli/App/Info.plist
+xcuserdata/
+.swiftpm/
+.claude/worktrees/
+.env
+.env.*
+!.env.example
+
+BRIEF.md
+KICKOFF.md
+design-reference/
