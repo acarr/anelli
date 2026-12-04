@@ -68,6 +68,7 @@ struct AddAccountFlowTests {
         await flow.begin()
         #expect(flow.isPresented)
         #expect(flow.step == .ready(.unsaved(email: "new@example.com", plan: "Pro")))
+        #expect(flow.offersAdd)
         #expect(flow.canAdd)
         flow.name = "  First  "
         flow.includeInRotation = false
@@ -84,6 +85,7 @@ struct AddAccountFlowTests {
         let flow = AddAccountFlow(store: store) { opened.append($0) }
         await flow.begin()
         #expect(flow.step == .ready(.saved(name: "Work")))
+        #expect(!flow.offersAdd)
         #expect(!flow.canAdd)
         flow.name = "Spare"
         flow.signInWithAnotherAccount()

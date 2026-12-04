@@ -60,7 +60,7 @@ struct AutoSwitchPane: View {
         } header: {
             Text("When to Switch")
         } footer: {
-            Text("“Limit” means whichever one is closest: the 5-hour session on Pro and Max, the week on Ultra.")
+            Text("“Limit” means the most-used one: usually the 5-hour session on Pro and Max, and the week on Ultra.")
                 .foregroundStyle(.secondary)
         }
     }

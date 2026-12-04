@@ -44,9 +44,13 @@ final class AddAccountFlow {
         }
     }
 
-    var canAdd: Bool {
-        guard !isWorking, case .ready(.unsaved) = step else { return false }
+    var offersAdd: Bool {
+        guard case .ready(.unsaved) = step else { return false }
         return true
+    }
+
+    var canAdd: Bool {
+        offersAdd && !isWorking
     }
 
     func add() async {

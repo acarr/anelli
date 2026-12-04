@@ -4,6 +4,9 @@ import SwiftUI
 struct MenuBarPane: View {
     @Bindable var settings: AppSettings
 
+    private static let percentageFooter = "Closest Limit follows the most-used limit: usually the 5-hour session on Pro and Max, "
+        + "and the week on Ultra. Two Bars always shows both."
+
     var body: some View {
         Form {
             icon
@@ -53,7 +56,7 @@ struct MenuBarPane: View {
         } header: {
             Text("Percentage")
         } footer: {
-            Text("Closest Limit uses the 5-hour session on Pro and Max and the week on Ultra. Two Bars always shows both.")
+            Text(Self.percentageFooter)
                 .foregroundStyle(.secondary)
         }
     }

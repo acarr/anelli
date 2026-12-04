@@ -12,6 +12,7 @@ struct AddAccountSheet: View {
             Text("Add Account")
                 .font(.headline)
             status
+                .fixedSize(horizontal: false, vertical: true)
             Form {
                 if case let .ready(.unsaved(email, plan)) = flow.step {
                     LabeledContent("Signed in as", value: [email, plan].compactMap(\.self).joined(separator: " · "))
@@ -60,11 +61,13 @@ struct AddAccountSheet: View {
                 flow.cancel()
             }
             .keyboardShortcut(.cancelAction)
-            Button("Add Account") {
-                Task { await flow.add() }
+            if flow.offersAdd {
+                Button("Add Account") {
+                    Task { await flow.add() }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!flow.canAdd)
             }
-            .keyboardShortcut(.defaultAction)
-            .disabled(!flow.canAdd)
         }
     }
 }

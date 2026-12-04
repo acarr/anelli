@@ -35,7 +35,7 @@ struct GeneralPane: View {
         Section("Notifications") {
             Toggle(isOn: $settings.notifyNearLimit) {
                 Text("When an account is near its limit")
-                Text("Uses the warning level from Menu Bar settings")
+                Text("Uses “Near the limit means” from Menu Bar settings")
             }
             Toggle("When auto-switch changes accounts", isOn: $settings.notifySwitch)
             Toggle("When a limit resets", isOn: $settings.notifyReset)
