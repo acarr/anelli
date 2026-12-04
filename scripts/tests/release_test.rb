@@ -89,4 +89,11 @@ class ReleaseTest < Minitest::Test
     assert_equal "2222222222222222222222222222222222222222", Release.developer_id_hash(identities)
     assert_nil Release.developer_id_hash(identities.lines.first)
   end
+
+  def test_notarytool_reads_the_ci_keychain_only_when_one_is_named
+    assert_equal ["--keychain-profile", "notarytool"], Release.notary_auth({})
+    assert_equal ["--keychain-profile", "notarytool"], Release.notary_auth({ "ANELLI_RELEASE_KEYCHAIN" => "" })
+    assert_equal ["--keychain-profile", "notarytool", "--keychain", "/tmp/release.keychain-db"],
+                 Release.notary_auth({ "ANELLI_RELEASE_KEYCHAIN" => "/tmp/release.keychain-db" })
+  end
 end

@@ -96,4 +96,4 @@ release:
 	ruby scripts/release.rb build
 
 repo-audit:
-	scripts/repo-audit.sh acarr/anelli
+	ruby scripts/repo-audit.rb acarr/anelli

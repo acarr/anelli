@@ -1,0 +1,193 @@
+name: Release
+
+# Builds, signs, notarizes and publishes Anelli for a v* tag: the DMG, the
+# Sparkle zip and appcast.xml go on the tag's GitHub release. The same
+# scripts/release.rb that `make release` runs on a Mac does the work.
+#
+# Who can run it:
+# - Only an admin can push a v* tag (tag ruleset; `make repo-audit` checks it).
+# - The job runs in the `release` environment: it waits for acarr to approve,
+#   and the environment deploys only from v* tags.
+# - The signing secrets are environment secrets. No pull_request workflow can
+#   read them, and this workflow never runs for a pull request.
+# - The tagged commit must be on main, and the tag must match MARKETING_VERSION.
+# - No caches: a PR can't seed anything the release build reads.
+#
+# Until the environment has its secrets, the job stops after its first step
+# with a notice. Secrets (environment `release`):
+#   DEVELOPER_ID_P12_BASE64   Developer ID Application certificate + key (.p12, base64)
+#   DEVELOPER_ID_P12_PASSWORD the .p12's password
+#   NOTARY_KEY_ID             App Store Connect API key ID (Developer role)
+#   NOTARY_ISSUER_ID          its issuer ID
+#   NOTARY_KEY_P8             the .p8 key's text
+#   SPARKLE_PRIVATE_KEY       generate_keys --account anelli -x <file>, the file's text
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: macos-26
+    if: github.ref_type == 'tag'
+    environment: release
+    timeout-minutes: 90
+    permissions:
+      contents: write # gh release create / upload
+    steps:
+      - name: Check the release secrets
+        id: secrets
+        env:
+          DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in DEVELOPER_ID_P12_BASE64 DEVELOPER_ID_P12_PASSWORD NOTARY_KEY_ID NOTARY_ISSUER_ID NOTARY_KEY_P8 SPARKLE_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then missing+=("$name"); fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::notice title=Release skipped::The release environment lacks ${missing[*]}. Release on a Mac with make release."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          fetch-depth: 0 # the build number is the commit count
+          persist-credentials: false
+
+      - name: Check the tag
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME is not on main."
+            exit 1
+          fi
+          version=$(ruby -e 'require "./scripts/release"; puts Release.marketing_version(File.read("project.yml"))')
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but project.yml's MARKETING_VERSION is $version."
+            exit 1
+          fi
+
+      - name: Select Xcode
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      # XcodeGen and uv (dmgbuild runs through uvx) are release files, each
+      # checked against its sha256. Bump a version and its sha256 together.
+      - name: Install XcodeGen and uv
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          XCODEGEN_VERSION: 2.45.4
+          XCODEGEN_SHA256: 090ec29491aad50aec10631bf6e62253fed733c50f3aab0f5ffc86bc170bdbef
+          UV_VERSION: 0.11.27
+          UV_SHA256: 34e63cc0de0aebbc8d424767c588c31b685479f045f9ced9e5ef43ff9e0e8d63
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          curl -sSfL -o "$RUNNER_TEMP/uv.tgz" \
+            "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-aarch64-apple-darwin.tar.gz"
+          echo "${UV_SHA256}  $RUNNER_TEMP/uv.tgz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/uv.tgz" -C "$RUNNER_TEMP"
+          {
+            echo "$RUNNER_TEMP/xcodegen/xcodegen/bin"
+            echo "$RUNNER_TEMP/uv-aarch64-apple-darwin"
+          } >> "$GITHUB_PATH"
+
+      # One temporary keychain holds the certificate, the notary login and
+      # Sparkle's key. It is the default keychain for this job only and is
+      # deleted at the end, pass or fail.
+      - name: Make the release keychain
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          password=$(openssl rand -base64 24)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          existing=()
+          while IFS= read -r line; do existing+=("$(printf '%s' "$line" | tr -d '" ')"); done < <(security list-keychains -d user)
+          security list-keychains -d user -s "$keychain" "${existing[@]}"
+          security default-keychain -d user -s "$keychain"
+          umask 077
+          printf '%s' "$DEVELOPER_ID_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$keychain" -P "$DEVELOPER_ID_P12_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          rm -f "$RUNNER_TEMP/developer-id.p12"
+          printf '%s' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
+          xcrun notarytool store-credentials notarytool --key "$RUNNER_TEMP/notary.p8" \
+            --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --keychain "$keychain"
+          rm -f "$RUNNER_TEMP/notary.p8"
+          echo "ANELLI_RELEASE_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
+      - name: Import Sparkle's key
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          xcodegen generate --quiet
+          xcodebuild -resolvePackageDependencies -project Anelli.xcodeproj \
+            -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/build/SourcePackages" -quiet
+          umask 077
+          printf '%s' "$SPARKLE_PRIVATE_KEY" > "$RUNNER_TEMP/sparkle.key"
+          build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys --account anelli -f "$RUNNER_TEMP/sparkle.key"
+          rm -f "$RUNNER_TEMP/sparkle.key"
+
+      - name: Build, sign and notarize
+        if: steps.secrets.outputs.ready == 'true'
+        run: ruby scripts/release.rb build
+
+      - name: Publish the GitHub release
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          dir=$(find build/release -maxdepth 1 -type d -name "Anelli-${version}-*" | sort -V | tail -1)
+          files=("$dir/Anelli-${version}.dmg" "$dir/Anelli-${version}.zip" "$dir/appcast.xml")
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "Anelli ${version}" --verify-tag --generate-notes
+          fi
+
+      - name: Delete the release keychain
+        if: always() && steps.secrets.outputs.ready == 'true'
+        run: |
+          security default-keychain -d user -s login.keychain-db || true
+          security delete-keychain "$RUNNER_TEMP/release.keychain-db" || true

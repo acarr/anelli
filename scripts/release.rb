@@ -56,6 +56,9 @@ module Release
     Version: MARKETING_VERSION in project.yml. Build number: the commit count of HEAD. The working tree
     must be clean, so the build is exactly a commit.
 
+    CI (.github/workflows/release.yml) imports the certificate, the notary login and Sparkle's key into
+    a temporary keychain and names it in ANELLI_RELEASE_KEYCHAIN, which notarytool then reads.
+
     Output goes in build/release/Anelli-<version>-<build>/. Re-running resumes: a finished step is
     skipped, and a notarization already sent is waited for, not sent again.
   TEXT
@@ -140,6 +143,11 @@ module Release
     XML
   end
 
+  def notary_auth(environment = ENV)
+    keychain = environment["ANELLI_RELEASE_KEYCHAIN"].to_s
+    ["--keychain-profile", NOTARY_PROFILE, *(keychain.empty? ? [] : ["--keychain", keychain])]
+  end
+
   def developer_id_hash(identities)
     identities.lines.find { |line| line.include?("\"#{SIGNING_IDENTITY}:") && line.include?("(#{TEAM_ID})\"") }&.[](/\b(\h{40})\b/, 1)
   end
@@ -188,9 +196,10 @@ module Release
     raise Failure, "No Developer ID Application certificate for team #{TEAM_ID} in the keychain." unless identity
 
     done("Developer ID Application certificate for #{TEAM_ID}")
-    _, status = Shell.capture("xcrun", "notarytool", "history", "--keychain-profile", NOTARY_PROFILE, "--output-format", "json")
+    _, status = Shell.capture("xcrun", "notarytool", "history", *notary_auth, "--output-format", "json")
     unless status.zero?
-      raise Failure, "The notary login is not saved. Run:\n" \
+      raise Failure, "notarytool can't read the login \"#{NOTARY_PROFILE}\". If the Mac is locked, unlock it and run again: " \
+                     "macOS hides the login while the Mac is locked. If it was never saved, run:\n" \
                      "  xcrun notarytool store-credentials #{NOTARY_PROFILE} --apple-id <Apple ID> --team-id #{TEAM_ID}"
     end
     done("notarytool profile \"#{NOTARY_PROFILE}\" works")
@@ -425,18 +434,18 @@ module Release
     def submit_and_wait(path, record:)
       id = File.exist?(record) ? JSON.parse(File.read(record)).fetch("id") : submit(path, record)
       Release.note("Waiting for notarization #{id} (usually a few minutes)…")
-      Shell.capture("xcrun", "notarytool", "wait", id, "--keychain-profile", NOTARY_PROFILE)
-      status = JSON.parse(Shell.run("xcrun", "notarytool", "info", id, "--keychain-profile", NOTARY_PROFILE,
+      Shell.capture("xcrun", "notarytool", "wait", id, *Release.notary_auth)
+      status = JSON.parse(Shell.run("xcrun", "notarytool", "info", id, *Release.notary_auth,
                                     "--output-format", "json")).fetch("status")
       return if status == "Accepted"
 
-      log = Shell.capture("xcrun", "notarytool", "log", id, "--keychain-profile", NOTARY_PROFILE).first
+      log = Shell.capture("xcrun", "notarytool", "log", id, *Release.notary_auth).first
       FileUtils.rm_f(record)
       raise Failure, "Notarization #{id} ended #{status}. Apple's log:\n#{log}"
     end
 
     def submit(path, record)
-      output = Shell.run("xcrun", "notarytool", "submit", path, "--keychain-profile", NOTARY_PROFILE, "--output-format", "json")
+      output = Shell.run("xcrun", "notarytool", "submit", path, *Release.notary_auth, "--output-format", "json")
       id = JSON.parse(output).fetch("id")
       File.write(record, JSON.pretty_generate({ "id" => id, "file" => File.basename(path), "submitted" => Time.now.utc.iso8601 }))
       id
