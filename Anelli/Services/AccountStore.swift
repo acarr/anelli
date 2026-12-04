@@ -61,6 +61,68 @@ final class AccountStore {
         await perform { _ = try await $0.switchToBest() }
     }
 
+    func rename(_ number: Int, to name: String) async {
+        await perform { try await $0.rename(number, to: name) }
+    }
+
+    func setRotation(_ number: Int, included: Bool) async {
+        await perform { try await $0.setRotation(number, included: included) }
+    }
+
+    func remove(_ number: Int) async {
+        await perform { try await $0.remove(number) }
+    }
+
+    func signedIn() async -> SignedInLogin? {
+        guard let client = await source.client() else {
+            markNotInstalled()
+            return nil
+        }
+        do {
+            return SignedInLogin(status: try await client.status(), accounts: accounts)
+        } catch {
+            problem = Self.message(for: error)
+            return nil
+        }
+    }
+
+    @discardableResult
+    func add(alias: String?, inRotation: Bool) async -> Bool {
+        await perform { client in
+            let before = Set(try await client.list().accounts.map(\.number))
+            try await client.add(alias: alias)
+            guard !inRotation else { return }
+            let added = try await client.list().accounts.map(\.number).filter { !before.contains($0) }
+            for number in added {
+                try await client.setRotation(number, included: false)
+            }
+        }
+    }
+
+    func adoptAccounts(addedSince known: Set<Int>, inRotation: Bool) async -> Bool {
+        await refresh()
+        let added = accounts.map(\.number).filter { !known.contains($0) }
+        guard !added.isEmpty else { return false }
+        if !inRotation {
+            await perform { client in
+                for number in added {
+                    try await client.setRotation(number, included: false)
+                }
+            }
+        }
+        return true
+    }
+
+    func setThreshold(_ percent: Int) async {
+        threshold = percent
+        await perform { try await $0.setConfig("autoswitch.threshold", to: String(percent)) }
+    }
+
+    func setTarget(_ target: SwitchTarget) async {
+        self.target = target
+        await perform { try await $0.setConfig("autoswitch.strategy", to: target.rawValue) }
+    }
+
     func reloadConfig() async {
         configLoaded = false
         await refresh()
@@ -115,19 +177,23 @@ final class AccountStore {
         }
     }
 
-    private func perform(_ action: (CSwapClient) async throws -> Void) async {
+    @discardableResult
+    private func perform(_ action: (CSwapClient) async throws -> Void) async -> Bool {
         guard let client = await source.client() else {
             markNotInstalled()
-            return
+            return false
         }
+        var succeeded = true
         do {
             try await action(client)
         } catch {
+            succeeded = false
             actionFailed = true
             keepActionFailure = true
             problem = Self.message(for: error)
         }
         await refresh()
+        return succeeded
     }
 
     private func markNotInstalled() {

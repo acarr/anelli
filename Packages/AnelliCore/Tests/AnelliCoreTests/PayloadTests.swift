@@ -121,3 +121,28 @@ struct AutoSwitchEventTests {
         #expect(events[6] == nil)
     }
 }
+
+struct SignedInLoginTests {
+    func status(_ json: String) throws -> StatusPayload {
+        try JSONDecoder().decode(StatusPayload.self, from: Data(json.utf8))
+    }
+
+    let saved = [Account(number: 1, name: "Work", email: "work@example.com", limits: [], isActive: true)]
+
+    @Test func anUnsavedLoginOffersToAddIt() throws {
+        let payload = try status(#"{"schemaVersion":1,"active":{"email":"new@example.com","managed":false,"plan":{"label":"Max"}}}"#)
+        let login = SignedInLogin(status: payload, accounts: saved)
+        #expect(login == .unsaved(email: "new@example.com", plan: "Max"))
+        #expect(login.summary == "Claude Code is signed in to an account that isn’t saved yet.")
+    }
+
+    @Test func aSavedLoginUsesItsName() throws {
+        let payload = try status(#"{"schemaVersion":1,"active":{"number":1,"email":"work@example.com","managed":true}}"#)
+        #expect(SignedInLogin(status: payload, accounts: saved) == .saved(name: "Work"))
+    }
+
+    @Test func noLoginMeansSignedOut() throws {
+        let payload = try status(#"{"schemaVersion":1,"active":null}"#)
+        #expect(SignedInLogin(status: payload, accounts: saved) == .signedOut)
+    }
+}

@@ -21,6 +21,7 @@ public actor DemoCSwap: CommandRunning {
 
     private var slots: [Slot]
     private var activeNumber: Int?
+    private var unsavedLogin: (email: String, plan: String)?
     private var settings: [String: String] = ["autoswitch.threshold": "90.0", "autoswitch.strategy": "best"]
     private let now: @Sendable () -> Date
     public private(set) var calls: [[String]] = []
@@ -29,6 +30,7 @@ public actor DemoCSwap: CommandRunning {
         self.now = now
         slots = Self.slots(for: scenario)
         activeNumber = scenario == .nearLimit ? 2 : slots.first?.number
+        unsavedLogin = scenario == .empty ? ("new@example.com", "Pro") : nil
     }
 
     public func run(_ executable: URL, arguments: [String], input: String?, timeout: Duration) async -> CommandResult {
@@ -82,10 +84,12 @@ public actor DemoCSwap: CommandRunning {
     }
 
     private func add(_ arguments: [String]) -> CommandResult {
+        guard let login = unsavedLogin else { return failure("This account is already saved.") }
         let alias = arguments.firstIndex(of: "--alias").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
         let number = (slots.map(\.number).max() ?? 0) + 1
-        slots.append(Slot(number: number, email: "new@example.com", alias: alias, plan: "Pro", session: (0, nil), week: (0, 6 * 86400)))
+        slots.append(Slot(number: number, email: login.email, alias: alias, plan: login.plan, session: (0, nil), week: (0, 6 * 86400)))
         activeNumber = number
+        unsavedLogin = nil
         return CommandResult(status: 0, output: Data())
     }
 
@@ -118,6 +122,10 @@ public actor DemoCSwap: CommandRunning {
     }
 
     private func statusPayload() -> [String: Any] {
+        if let unsavedLogin {
+            let account: [String: Any] = ["email": unsavedLogin.email, "managed": false, "plan": ["label": unsavedLogin.plan]]
+            return ["schemaVersion": 1, "active": account, "totalManagedAccounts": slots.count]
+        }
         guard let active = slots.first(where: { $0.number == activeNumber }) else {
             return ["schemaVersion": 1, "active": NSNull(), "totalManagedAccounts": slots.count]
         }

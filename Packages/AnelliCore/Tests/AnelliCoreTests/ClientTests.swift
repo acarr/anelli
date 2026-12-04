@@ -100,9 +100,11 @@ struct DemoCSwapTests {
         #expect(try await client.status().active?.number == 2)
 
         try await client.remove(3)
-        try await client.add(alias: "Spare")
+        await #expect(throws: CSwapError.self) {
+            try await client.add(alias: "Spare")
+        }
         accounts = try await client.accounts()
-        #expect(accounts.map(\.name) == ["Work", "Home", "Spare"])
+        #expect(accounts.map(\.name) == ["Work", "Home"])
 
         try await client.setConfig("autoswitch.threshold", to: "80")
         #expect(try await client.config().value(for: "autoswitch.threshold")?.number == 80)
@@ -114,6 +116,10 @@ struct DemoCSwapTests {
         #expect(active.closest?.usedPercent == 88)
         let empty = CSwapClient(executable: executable, runner: DemoCSwap(scenario: .empty))
         #expect(try await empty.accounts().isEmpty)
+        #expect(try await empty.status().active?.managed == false)
+        try await empty.add(alias: "First")
+        #expect(try await empty.accounts().map(\.name) == ["First"])
+        #expect(try await empty.status().active?.managed == true)
         let expired = CSwapClient(executable: executable, runner: DemoCSwap(scenario: .signInAgain))
         #expect(try await expired.accounts().last?.health == .signInAgain)
     }

@@ -144,3 +144,34 @@ struct MenuBarIconTests {
         #expect(MenuBarIcon.spoken(for: state, source: .closest) == "No account in use")
     }
 }
+
+struct LoginNoticeTests {
+    func account(expiresIn seconds: TimeInterval?, health: UsageHealth = .current) -> Account {
+        Account(
+            number: 1,
+            name: "Work",
+            email: "work@example.com",
+            limits: [],
+            isActive: false,
+            health: health,
+            loginExpiresAt: seconds.map { Clock.now.addingTimeInterval($0) }
+        )
+    }
+
+    @Test func farOffLoginsSayNothing() {
+        #expect(LoginNotice.text(for: account(expiresIn: 30 * 86400), now: Clock.now, calendar: Clock.utc) == nil)
+        #expect(LoginNotice.text(for: account(expiresIn: nil), now: Clock.now, calendar: Clock.utc) == nil)
+    }
+
+    @Test func soonExpiringLoginsCountTheDays() {
+        #expect(LoginNotice.text(for: account(expiresIn: 2 * 86400), now: Clock.now, calendar: Clock.utc) == "Login expires in 2 days")
+        #expect(LoginNotice.text(for: account(expiresIn: 86400), now: Clock.now, calendar: Clock.utc) == "Login expires tomorrow")
+        #expect(LoginNotice.text(for: account(expiresIn: 3600), now: Clock.now, calendar: Clock.utc) == "Login expires today")
+        #expect(LoginNotice.text(for: account(expiresIn: -60), now: Clock.now, calendar: Clock.utc) == "Login expired")
+    }
+
+    @Test func signedOutAccountsAskToSignIn() {
+        let text = LoginNotice.text(for: account(expiresIn: nil, health: .signInAgain), now: Clock.now, calendar: Clock.utc)
+        #expect(text == "Signed out. Sign in again to keep using it.")
+    }
+}
