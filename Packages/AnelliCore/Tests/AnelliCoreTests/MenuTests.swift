@@ -43,7 +43,7 @@ struct AccountRowTests {
         #expect(row.models.first?.usedPercent == 70)
         #expect(row.leftColumn.map(\.label) == ["Wk", "Fable"])
         #expect(row.meterLines == 2)
-        #expect(row.status.hasPrefix("Resets 6"))
+        #expect(row.status == "Resets in 1h")
     }
 
     @Test func meterLinesCountTheTallerColumn() throws {

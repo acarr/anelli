@@ -5,20 +5,23 @@ import Testing
 struct ResetTextTests {
     let text = ResetText(calendar: Clock.utc, locale: Clock.english)
 
-    @Test func laterTodayShowsTheTime() {
+    @Test func theLastDayCountsDownInHoursAndMinutes() {
         let later = limit(.session, 8, resetsIn: 5 * 3600 + 40 * 60)
-        #expect(plain(text.label(later, now: Clock.now)) == "Resets 10:40 PM")
-        #expect(plain(text.spoken(later, now: Clock.now)) == "resets at 10:40 PM")
+        #expect(text.label(later, now: Clock.now) == "Resets in 5h 40m")
+        #expect(text.spoken(later, now: Clock.now) == "resets in 5 hours, 40 minutes")
+        #expect(text.label(limit(.week, 61, resetsIn: 8 * 3600), now: Clock.now) == "Resets in 8h")
+        #expect(text.label(limit(.week, 61, resetsIn: 23 * 3600 + 59 * 60), now: Clock.now) == "Resets in 23h 59m")
     }
 
-    private func plain(_ text: String) -> String {
-        text.replacingOccurrences(of: "\u{202F}", with: " ")
+    @Test func theCountdownRoundsUpSoItNeverSaysZero() {
+        #expect(text.label(limit(.session, 99, resetsIn: 20), now: Clock.now) == "Resets in 1m")
+        #expect(text.label(limit(.session, 99, resetsIn: 40 * 60 + 1), now: Clock.now) == "Resets in 41m")
     }
 
-    @Test func anotherDayThisWeekShowsTheWeekday() {
+    @Test func aDayOrMoreAwayShowsTheWeekday() {
         #expect(text.label(limit(.week, 61, resetsIn: 4 * 86400), now: Clock.now) == "Resets Tue")
         #expect(text.spoken(limit(.week, 61, resetsIn: 4 * 86400), now: Clock.now) == "resets Tuesday")
-        #expect(text.label(limit(.week, 61, resetsIn: 8 * 3600), now: Clock.now) == "Resets Sat")
+        #expect(text.label(limit(.week, 61, resetsIn: 86400), now: Clock.now) == "Resets Sat")
     }
 
     @Test func sameWeekdayNextWeekShowsTheDate() {
