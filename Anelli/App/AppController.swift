@@ -38,10 +38,9 @@ final class AppController {
     }
 
     func start() {
-        if let appearance = options.appearance {
-            NSApp.appearance = NSAppearance(named: appearance)
-        }
-        statusItem = StatusItemController(store: store, settings: settings, handlers: handlers())
+        let appearance = options.appearance.flatMap(NSAppearance.init(named:))
+        NSApp.appearance = appearance
+        statusItem = StatusItemController(store: store, settings: settings, handlers: handlers(), appearance: appearance)
         let scheduler = RefreshScheduler { [weak self] in await self?.store.refresh() }
         self.scheduler = scheduler
         followRefreshInterval()

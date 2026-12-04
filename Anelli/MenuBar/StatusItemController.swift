@@ -11,7 +11,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let builder: MenuBuilder
     private let now: @MainActor () -> Date
 
-    init(store: AccountStore, settings: AppSettings, handlers: MenuHandlers, now: @escaping @MainActor () -> Date = { Date() }) {
+    init(
+        store: AccountStore,
+        settings: AppSettings,
+        handlers: MenuHandlers,
+        appearance: NSAppearance? = nil,
+        now: @escaping @MainActor () -> Date = { Date() }
+    ) {
         self.store = store
         self.settings = settings
         self.now = now
@@ -20,6 +26,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.delegate = self
         menu.autoenablesItems = false
         menu.minimumWidth = AccountRowView.Metrics.width
+        menu.appearance = appearance
         statusItem.menu = menu
         statusItem.button?.imagePosition = .imageLeading
         observe()
