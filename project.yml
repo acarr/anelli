@@ -66,6 +66,9 @@ targets:
           INFOPLIST_KEY_CFBundleDisplayName: Anelli Dev
         Release:
           PRODUCT_BUNDLE_IDENTIFIER: dev.oddly.anelli
+          # Sparkle's public key. The private key is only in the release Mac's login Keychain
+          # (generate_keys --account anelli). Debug leaves it empty, so Debug never checks for updates.
+          SPARKLE_PUBLIC_KEY: 1XcHEbsyIsyPlQLjdjfELo9ep2ZinIlYPzpU1CbqLj0=
           CODE_SIGN_IDENTITY: Developer ID Application
           DEVELOPMENT_TEAM: RKZQ3886V8
           ENABLE_HARDENED_RUNTIME: YES

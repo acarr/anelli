@@ -1,0 +1,8 @@
+{
+  "window": { "x": 200, "y": 300, "width": 640, "height": 400 },
+  "titleBar": 32,
+  "iconSize": 128,
+  "textSize": 13,
+  "app": { "x": 170, "y": 180 },
+  "applications": { "x": 470, "y": 180 }
+}

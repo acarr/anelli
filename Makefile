@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 
 .PHONY: help project build run demo test test-core test-app format format-check lint deadcode changelog-check check \
-	screenshots dmg release release-preflight repo-audit
+	screenshots dmg-background dmg release release-preflight repo-audit
 
 # Builds, tests and checks go into build/ (gitignored), apart from any Anelli that runs from
 # elsewhere: killing a leftover test host never touches it.
@@ -28,6 +28,7 @@ help:
 	@echo "  check            Everything CI gates, in CI order"
 	@echo ""
 	@echo "  screenshots      The menu and every Settings tab, light and dark, into build/screenshots/"
+	@echo "  dmg-background   Draw the DMG window's background from scripts/release/dmg/layout.json"
 	@echo "  dmg              An ad hoc signed DMG with the release look, to check it (not for sharing)"
 	@echo "  release-preflight  Check the Developer ID certificate, the notary login, dmgbuild and Sparkle's key"
 	@echo "  release          Developer ID build, notarized, in a DMG + Sparkle zip + appcast (build/release/)"
@@ -81,6 +82,9 @@ check: format-check lint changelog-check test-core test-app deadcode
 
 screenshots: build
 	scripts/screenshots.sh $(APP) build/screenshots
+
+dmg-background:
+	swift scripts/release/dmg/background.swift
 
 dmg: project
 	ruby scripts/release.rb dmg-preview
