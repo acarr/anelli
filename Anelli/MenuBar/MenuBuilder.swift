@@ -91,9 +91,11 @@ final class MenuBuilder: NSObject {
     private func action(_ title: String, _ selector: Selector, key: String = "") -> NSMenuItem {
         let item = NSMenuItem(title: title, action: selector, keyEquivalent: key)
         item.target = self
+        #if compiler(>=6.4)
         if #available(macOS 27, *) {
             item.preferredImageVisibility = .hidden
         }
+        #endif
         return item
     }
 
