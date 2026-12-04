@@ -9,7 +9,7 @@ struct SetupView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Image(nsImage: NSApp.applicationIconImage)
+            Image(nsImage: Bundle.main.image(forResource: "AppIcon") ?? NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 76, height: 76)
                 .accessibilityHidden(true)
