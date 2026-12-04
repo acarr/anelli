@@ -37,6 +37,24 @@ public struct MeterDisplay: Equatable, Sendable {
     public var isOrange: Bool
     public var name: String?
 
+    public init(
+        style: IconStyle,
+        fill: Double,
+        secondFill: Double?,
+        percentText: String?,
+        isNearLimit: Bool,
+        isOrange: Bool,
+        name: String?
+    ) {
+        self.style = style
+        self.fill = fill
+        self.secondFill = secondFill
+        self.percentText = percentText
+        self.isNearLimit = isNearLimit
+        self.isOrange = isOrange
+        self.name = name
+    }
+
     public static func make(for account: Account, options: MeterOptions) -> MeterDisplay {
         let reading = reading(for: account, source: options.source)
         let used = reading?.usedPercent ?? 0
@@ -52,6 +70,18 @@ public struct MeterDisplay: Equatable, Sendable {
             isNearLimit: nearLimit,
             isOrange: nearLimit && options.orangeNearLimit,
             name: options.showName ? account.name : nil
+        )
+    }
+
+    public static func idle(style: IconStyle) -> MeterDisplay {
+        MeterDisplay(
+            style: style,
+            fill: 0,
+            secondFill: nil,
+            percentText: style == .numberOnly ? "--" : nil,
+            isNearLimit: false,
+            isOrange: false,
+            name: nil
         )
     }
 
