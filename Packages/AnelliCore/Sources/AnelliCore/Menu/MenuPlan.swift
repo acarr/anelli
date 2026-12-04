@@ -12,10 +12,15 @@ public enum MenuEntry: Equatable, Sendable {
     case setUp
     case quit
 
+    public var row: AccountRowContent? {
+        guard case let .account(row) = self else { return nil }
+        return row
+    }
+
     public var shapeKey: String {
         switch self {
         case .header: "header"
-        case let .account(row): "account-\(row.number)"
+        case let .account(row): "account-\(row.number)-\(row.meterLines)"
         case .info: "info"
         case .separator: "separator"
         case .switchToBest: "best"

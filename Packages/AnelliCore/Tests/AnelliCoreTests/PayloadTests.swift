@@ -146,3 +146,25 @@ struct SignedInLoginTests {
         #expect(SignedInLogin(status: payload, accounts: saved) == .signedOut)
     }
 }
+
+struct NameChangeTests {
+    let named = Account(number: 1, name: "work", email: "me@example.com", alias: "work", limits: [], isActive: true)
+    let unnamed = Account(number: 2, name: "me@example.com", email: "me@example.com", limits: [], isActive: false)
+
+    @Test func blankOrTheEmailRemovesTheName() {
+        #expect(NameChange(typed: "", for: named) == .remove)
+        #expect(NameChange(typed: "   ", for: named) == .remove)
+        #expect(NameChange(typed: "Me@Example.com", for: named) == .remove)
+    }
+
+    @Test func anAccountWithoutANameKeepsShowingItsEmail() {
+        #expect(NameChange(typed: "", for: unnamed) == .keep)
+        #expect(NameChange(typed: "me@example.com", for: unnamed) == .keep)
+    }
+
+    @Test func aNewNameIsTrimmedAndTheSameNameIsKept() {
+        #expect(NameChange(typed: " home ", for: named) == .set("home"))
+        #expect(NameChange(typed: "work", for: named) == .keep)
+        #expect(NameChange(typed: "home", for: unnamed) == .set("home"))
+    }
+}

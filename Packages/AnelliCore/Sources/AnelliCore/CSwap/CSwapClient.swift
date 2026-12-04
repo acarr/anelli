@@ -88,12 +88,19 @@ public struct CSwapClient: Sendable {
         }
         if result.timedOut { throw CSwapError.timedOut }
         if let envelope = try? JSONDecoder().decode(ErrorEnvelope.self, from: result.output) {
-            throw CSwapError.failed(envelope.error.message)
+            throw CSwapError.failed(Self.sentence(from: envelope.error.message))
         }
         guard result.status == 0 else {
-            let lastLine = result.errorText.split(separator: "\n").last.map(String.init)
+            let lastLine = result.errorText.split(separator: "\n").last.map { Self.sentence(from: String($0)) }
             throw CSwapError.failed(lastLine ?? "claude-swap stopped with code \(result.status)")
         }
         return result
     }
+
+    static func sentence(from line: String) -> String {
+        let message = line.hasPrefix(errorPrefix) ? String(line.dropFirst(errorPrefix.count)) : line
+        return message.prefix(1).uppercased() + message.dropFirst()
+    }
+
+    private static let errorPrefix = "Error: "
 }

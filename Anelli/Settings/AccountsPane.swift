@@ -8,6 +8,9 @@ struct AccountsPane: View {
     @State private var selection: Account.ID?
     @State private var pendingRemoval: Account?
     @State private var names: [Int: String] = [:]
+    @State private var savingNames: Set<Int> = []
+    @State private var nameProblem: String?
+    @FocusState private var editingName: Int?
 
     var body: some View {
         Form {
@@ -52,13 +55,23 @@ struct AccountsPane: View {
                 .disabled(selectedAccount == nil)
                 .accessibilityLabel("Remove Account")
                 Spacer()
-                Text("Double-click a name to rename it")
+                nameHint
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .buttonStyle(.borderless)
         } footer: {
-            Text("Unchecked accounts stay saved but auto-switch skips them.")
+            Text("Clear a name to show the account’s email again. Unchecked accounts stay saved but auto-switch skips them.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var nameHint: some View {
+        if let nameProblem {
+            Label(nameProblem, systemImage: "exclamationmark.circle")
+        } else {
+            Text("Double-click a name to rename it")
                 .foregroundStyle(.secondary)
         }
     }
@@ -95,7 +108,8 @@ struct AccountsPane: View {
                 TextField("Name", text: nameBinding(for: account))
                     .labelsHidden()
                     .textFieldStyle(.plain)
-                    .onSubmit { rename(account) }
+                    .focused($editingName, equals: account.number)
+                    .onSubmit { saveName(account.number) }
             }
             TableColumn("Signed in as") { account in
                 Text(account.email)
@@ -113,6 +127,14 @@ struct AccountsPane: View {
             .width(64)
         }
         .frame(height: 150)
+        .onChange(of: editingName) { previous, _ in
+            if let previous {
+                saveName(previous)
+            }
+        }
+        .onDisappear {
+            names.keys.forEach(saveName)
+        }
     }
 
     private var selectedAccount: Account? {
@@ -147,11 +169,29 @@ struct AccountsPane: View {
         })
     }
 
-    private func rename(_ account: Account) {
-        guard let name = names[account.number] else { return }
+    private func saveName(_ number: Int) {
+        guard !savingNames.contains(number), let typed = names[number],
+              let account = store.accounts.first(where: { $0.number == number }) else { return }
+        let alias: String?
+        switch NameChange(typed: typed, for: account) {
+        case .keep:
+            names[number] = nil
+            return
+        case let .set(name):
+            alias = name
+        case .remove:
+            alias = nil
+        }
+        savingNames.insert(number)
+        nameProblem = nil
         Task {
-            await store.rename(account.number, to: name)
-            names[account.number] = nil
+            let saved = await store.rename(number, to: alias)
+            savingNames.remove(number)
+            if saved {
+                names[number] = nil
+            } else {
+                nameProblem = store.problem
+            }
         }
     }
 }

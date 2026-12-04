@@ -96,11 +96,17 @@ public actor DemoCSwap: CommandRunning {
 
     private func rename(_ arguments: [String]) -> CommandResult {
         guard arguments.count > 2, let number = Int(arguments[1]) else { return failure("usage: alias <num> <name>") }
+        let alias = arguments[2] == "--unset" ? nil : arguments[2].lowercased()
+        if let alias, !alias.allSatisfy(Self.aliasCharacters.contains) {
+            return failure("alias '\(arguments[2])' may only contain letters, digits, '-', '_', and '.'")
+        }
         return update(arguments) { slots, _ in
             let position = slots.firstIndex { $0.number == number } ?? 0
-            slots[position].alias = arguments[2] == "--unset" ? nil : arguments[2]
+            slots[position].alias = alias
         }
     }
+
+    private static let aliasCharacters = Set("abcdefghijklmnopqrstuvwxyz0123456789_.-")
 
     private func config(_ arguments: [String]) -> CommandResult {
         if arguments.count >= 4, arguments[1] == "set" {

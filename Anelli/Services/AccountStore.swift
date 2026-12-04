@@ -61,7 +61,8 @@ final class AccountStore {
         await perform { _ = try await $0.switchToBest() }
     }
 
-    func rename(_ number: Int, to name: String) async {
+    @discardableResult
+    func rename(_ number: Int, to name: String?) async -> Bool {
         await perform { try await $0.rename(number, to: name) }
     }
 

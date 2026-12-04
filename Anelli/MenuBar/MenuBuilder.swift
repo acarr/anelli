@@ -15,12 +15,14 @@ struct MenuHandlers {
 final class MenuBuilder: NSObject {
     private let handlers: MenuHandlers
     private var shape: [String] = []
+    private var labelWidth = AccountRowView.Metrics.labelWidth
 
     init(handlers: MenuHandlers) {
         self.handlers = handlers
     }
 
     func apply(_ entries: [MenuEntry], to menu: NSMenu) {
+        labelWidth = AccountRowView.labelWidth(for: entries.compactMap(\.row))
         let newShape = entries.map(\.shapeKey)
         if newShape == shape, menu.items.count == entries.count {
             for (item, entry) in zip(menu.items, entries) {
@@ -71,7 +73,10 @@ final class MenuBuilder: NSObject {
     private func update(_ item: NSMenuItem, with entry: MenuEntry) {
         switch entry {
         case let .account(row):
-            (item.view as? AccountRowView)?.content = row
+            if let view = item.view as? AccountRowView {
+                view.content = row
+                view.labelWidth = labelWidth
+            }
             item.title = row.name
         case let .info(text):
             item.attributedTitle = NSAttributedString(

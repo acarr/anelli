@@ -105,6 +105,37 @@ struct AccountRowViewTests {
         #expect(row.frame.size == NSSize(width: 300, height: 44))
     }
 
+    @Test func aModelLimitAddsALineUnderTheWeek() throws {
+        let account = Account(number: 1, name: "Work", email: "work@example.com", plan: "Ultra",
+                              limits: [UsageLimit(kind: .week, usedPercent: 61, resetsAt: nil),
+                                       UsageLimit(kind: .model("Fable"), usedPercent: 34, resetsAt: nil)],
+                              isActive: true)
+        let content = AccountRowContent(account: account, style: RowStyle(), now: Date())
+        let row = AccountRowView(content: content) { _ in
+            Issue.record("Measuring the row must not switch")
+        }
+        #expect(row.frame.height == AccountRowView.Metrics.height + AccountRowView.Metrics.meterLineStep)
+        #expect(AccountRowView.labelWidth(for: [content]) > AccountRowView.Metrics.labelWidth)
+    }
+
+    @Test func everyRowSharesTheWidestLabel() throws {
+        let fable = UsageLimit(kind: .model("Fable"), usedPercent: 34, resetsAt: nil)
+        let week = UsageLimit(kind: .week, usedPercent: 23, resetsAt: nil)
+        let accounts = [
+            Account(number: 1, name: "Work", email: "work@example.com", limits: [week, fable], isActive: true),
+            Account(number: 2, name: "Personal", email: "personal@example.com", limits: [week], isActive: false),
+        ]
+        let state = MenuState(phase: .ready, accounts: accounts, updatedAt: Date())
+        let menu = NSMenu()
+        let log = HandlerLog()
+        MenuBuilder(handlers: log.handlers).apply(MenuPlan.entries(for: state, style: RowStyle(), now: Date()), to: menu)
+        let rows = menu.items.compactMap { $0.view as? AccountRowView }
+        #expect(rows.count == 2)
+        #expect(rows.map(\.labelWidth) == [rows[0].labelWidth, rows[0].labelWidth])
+        #expect(rows[0].labelWidth > AccountRowView.Metrics.labelWidth)
+        #expect(rows.map(\.frame.height) == [59, 44])
+    }
+
     @Test func highlightFollowsTheMenu() {
         let account = Account(number: 1, name: "Work", email: "work@example.com", limits: [], isActive: false)
         let row = AccountRowView(content: AccountRowContent(account: account, style: RowStyle(), now: Date())) { _ in

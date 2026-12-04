@@ -16,6 +16,13 @@ final class AccountRowCanvas: NSView {
         didSet { needsDisplay = true }
     }
 
+    var labelWidth = Metrics.labelWidth {
+        didSet {
+            guard labelWidth != oldValue else { return }
+            needsDisplay = true
+        }
+    }
+
     init(content: AccountRowContent) {
         self.content = content
         super.init(frame: .zero)
@@ -83,27 +90,29 @@ final class AccountRowCanvas: NSView {
 
     private func drawMeters(palette: RowPalette) {
         let columnWidth = (bounds.width - Metrics.textLeft - Metrics.right - Metrics.columnGap) / 2
-        if let week = content.week {
-            drawMeter(week, x: Metrics.textLeft, width: columnWidth, palette: palette)
+        for (line, meter) in content.leftColumn.enumerated() {
+            let top = Metrics.meterTop + CGFloat(line) * Metrics.meterLineStep
+            drawMeter(meter, at: NSPoint(x: Metrics.textLeft, y: top), width: columnWidth, palette: palette)
         }
         if let session = content.session {
-            drawMeter(session, x: Metrics.textLeft + columnWidth + Metrics.columnGap, width: columnWidth, palette: palette)
+            let origin = NSPoint(x: Metrics.textLeft + columnWidth + Metrics.columnGap, y: Metrics.meterTop)
+            drawMeter(session, at: origin, width: columnWidth, palette: palette)
         }
     }
 
-    private func drawMeter(_ meter: MeterColumn, x: CGFloat, width: CGFloat, palette: RowPalette) {
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+    private func drawMeter(_ meter: MeterColumn, at origin: NSPoint, width: CGFloat, palette: RowPalette) {
+        let font = Metrics.meterFont
         let lineHeight = ceil(font.ascender - font.descender)
         let label = NSAttributedString(string: meter.label, attributes: [.font: font, .foregroundColor: palette.secondary])
-        label.draw(at: NSPoint(x: x, y: Metrics.meterTop))
+        label.draw(at: origin)
 
         let percent = NSAttributedString(string: meter.percentText, attributes: [.font: font, .foregroundColor: palette.secondary])
         let percentWidth = ceil(percent.size().width)
-        percent.draw(at: NSPoint(x: x + width - percentWidth, y: Metrics.meterTop))
+        percent.draw(at: NSPoint(x: origin.x + width - percentWidth, y: origin.y))
 
-        let trackX = x + Metrics.labelWidth + Metrics.partGap
-        let trackWidth = width - Metrics.labelWidth - Metrics.percentWidth - 2 * Metrics.partGap
-        let trackY = Metrics.meterTop + (lineHeight - Metrics.trackHeight) / 2
+        let trackX = origin.x + labelWidth + Metrics.partGap
+        let trackWidth = width - labelWidth - Metrics.percentWidth - 2 * Metrics.partGap
+        let trackY = origin.y + (lineHeight - Metrics.trackHeight) / 2
         let track = NSRect(x: trackX, y: trackY, width: trackWidth, height: Metrics.trackHeight)
         palette.track.setFill()
         NSBezierPath(roundedRect: track, xRadius: 1.5, yRadius: 1.5).fill()

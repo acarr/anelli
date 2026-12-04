@@ -68,7 +68,7 @@ struct AccountStoreTests {
         let store = store(FailingRunner(.refused))
         await store.refresh()
         #expect(store.failed)
-        #expect(store.problem == "Error: keychain locked")
+        #expect(store.problem == "Keychain locked")
         #expect(store.phase == .starting)
     }
 

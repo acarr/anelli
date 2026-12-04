@@ -28,7 +28,7 @@ struct AccountRowTests {
         #expect(personal.session?.usedPercent == 8)
     }
 
-    @Test func fableCountsForTheResetButGetsNoMeter() throws {
+    @Test func fableGetsItsOwnMeterUnderTheWeek() throws {
         let fableHeavy = Account(
             number: 1,
             name: "Work",
@@ -39,7 +39,19 @@ struct AccountRowTests {
         let row = AccountRowContent(account: fableHeavy, style: RowStyle(), now: Clock.now, resetText: text)
         #expect(row.week?.usedPercent == 20)
         #expect(row.session == nil)
+        #expect(row.models.map(\.label) == ["Fable"])
+        #expect(row.models.first?.usedPercent == 70)
+        #expect(row.leftColumn.map(\.label) == ["Wk", "Fable"])
+        #expect(row.meterLines == 2)
         #expect(row.status.hasPrefix("Resets 6"))
+    }
+
+    @Test func meterLinesCountTheTallerColumn() throws {
+        let all = try rows()
+        #expect(all[0].meterLines == 2)
+        #expect(all[1].meterLines == 1)
+        #expect(all[1].models.isEmpty)
+        #expect(all[5].meterLines == 1)
     }
 
     @Test func barsTurnOrangeAtTheWarningThreshold() throws {
@@ -70,7 +82,7 @@ struct AccountRowTests {
 
     @Test func accessibilityReadsLikeASentence() throws {
         let all = try rows()
-        #expect(all[0].accessibilityLabel == "Work, Ultra plan, weekly 61 percent used, resets Tuesday")
+        #expect(all[0].accessibilityLabel == "Work, Ultra plan, weekly 61 percent used, Fable 30 percent used, resets Tuesday")
         #expect(all[1].accessibilityLabel.hasPrefix("Personal, Pro plan, weekly 23 percent used, 5-hour 8 percent used, resets"))
         #expect(all[0].isActive)
         #expect(!all[1].isActive)
@@ -88,7 +100,7 @@ struct MenuPlanTests {
         let accounts = try Fixture.accounts("list-mixed.json")
         let shape = entries(MenuState(phase: .ready, accounts: accounts, updatedAt: Clock.now)).map(\.shapeKey)
         #expect(shape == [
-            "header", "account-1", "account-2", "account-3", "account-4", "account-5", "account-6", "info",
+            "header", "account-1-2", "account-2-1", "account-3-1", "account-4-1", "account-5-1", "account-6-1", "info",
             "separator", "best", "auto", "separator", "add", "settings", "separator", "quit",
         ])
     }

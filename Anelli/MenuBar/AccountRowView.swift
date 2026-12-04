@@ -6,6 +6,7 @@ final class AccountRowView: NSView {
     enum Metrics {
         static let width: CGFloat = 300
         static let height: CGFloat = 44
+        static let meterLineStep: CGFloat = 15
         static let highlightInset: CGFloat = 5
         static let highlightRadius: CGFloat = ProcessInfo.processInfo.isOperatingSystemAtLeast(
             OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
@@ -20,11 +21,30 @@ final class AccountRowView: NSView {
         static let percentWidth: CGFloat = 26
         static let partGap: CGFloat = 5
         static let trackHeight: CGFloat = 3
+
+        static var meterFont: NSFont {
+            .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+        }
+
+        static func height(meterLines: Int) -> CGFloat {
+            height + CGFloat(max(meterLines, 1) - 1) * meterLineStep
+        }
+    }
+
+    static func labelWidth(for rows: [AccountRowContent]) -> CGFloat {
+        let labels = rows.flatMap { $0.leftColumn + [$0.session].compactMap(\.self) }.map(\.label)
+        let widest = labels.map { ceil(NSAttributedString(string: $0, attributes: [.font: Metrics.meterFont]).size().width) }.max()
+        return max(Metrics.labelWidth, widest ?? 0)
     }
 
     var content: AccountRowContent {
         get { canvas.content }
         set { canvas.content = newValue }
+    }
+
+    var labelWidth: CGFloat {
+        get { canvas.labelWidth }
+        set { canvas.labelWidth = newValue }
     }
 
     private let highlight = NSVisualEffectView()
@@ -34,7 +54,7 @@ final class AccountRowView: NSView {
     init(content: AccountRowContent, onChoose: @escaping @MainActor (Int) -> Void) {
         canvas = AccountRowCanvas(content: content)
         self.onChoose = onChoose
-        super.init(frame: NSRect(x: 0, y: 0, width: Metrics.width, height: Metrics.height))
+        super.init(frame: NSRect(x: 0, y: 0, width: Metrics.width, height: Metrics.height(meterLines: content.meterLines)))
         autoresizingMask = [.width]
         highlight.material = .selection
         highlight.state = .active

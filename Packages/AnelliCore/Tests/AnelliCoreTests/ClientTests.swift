@@ -26,6 +26,15 @@ struct ClientTests {
         }
     }
 
+    @Test func claudeSwapErrorLinesReadAsSentences() async throws {
+        let line = "Error: alias 'a@b' may only contain letters, digits, '-', '_', and '.'\n"
+        let result = CommandResult(status: 1, output: Data(), errorOutput: Data(line.utf8))
+        let client = CSwapClient(executable: executable, runner: RecordingRunner(result: result))
+        await #expect(throws: CSwapError.failed("Alias 'a@b' may only contain letters, digits, '-', '_', and '.'")) {
+            try await client.rename(1, to: "a@b")
+        }
+    }
+
     @Test func timeoutIsReported() async throws {
         let result = CommandResult(status: 15, output: Data(), timedOut: true)
         let client = CSwapClient(executable: executable, runner: RecordingRunner(result: result))
@@ -93,7 +102,7 @@ struct DemoCSwapTests {
         try await client.rename(2, to: "Home")
         accounts = try await client.accounts()
         #expect(accounts[1].isActive)
-        #expect(accounts[1].name == "Home")
+        #expect(accounts[1].name == "home")
         #expect(!accounts[2].inRotation)
 
         _ = try await client.switchToBest()
@@ -104,7 +113,7 @@ struct DemoCSwapTests {
             try await client.add(alias: "Spare")
         }
         accounts = try await client.accounts()
-        #expect(accounts.map(\.name) == ["Work", "Home"])
+        #expect(accounts.map(\.name) == ["Work", "home"])
 
         try await client.setConfig("autoswitch.threshold", to: "80")
         #expect(try await client.config().value(for: "autoswitch.threshold")?.number == 80)
@@ -122,6 +131,15 @@ struct DemoCSwapTests {
         #expect(try await empty.status().active?.managed == true)
         let expired = CSwapClient(executable: executable, runner: DemoCSwap(scenario: .signInAgain))
         #expect(try await expired.accounts().last?.health == .signInAgain)
+    }
+
+    @Test func demoRefusesNamesClaudeSwapRefuses() async throws {
+        let client = CSwapClient(executable: executable, runner: DemoCSwap(now: { Clock.now }))
+        await #expect(throws: CSwapError.failed("Alias 'me@work' may only contain letters, digits, '-', '_', and '.'")) {
+            try await client.rename(1, to: "me@work")
+        }
+        try await client.rename(1, to: nil)
+        #expect(try await client.accounts().first?.name == "work@example.com")
     }
 
     @Test func demoRejectsUnknownAccounts() async throws {
