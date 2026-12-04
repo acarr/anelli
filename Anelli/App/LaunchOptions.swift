@@ -9,6 +9,7 @@ struct LaunchOptions {
     var opensMenu = false
     var settingsTab: String?
     var opensSetup = false
+    var snapshotPath: String?
 
     init(arguments: UserDefaults = .standard) {
         #if DEBUG
@@ -21,6 +22,7 @@ struct LaunchOptions {
         opensMenu = arguments.bool(forKey: "AnelliOpenMenu")
         settingsTab = arguments.string(forKey: "AnelliOpenSettings")
         opensSetup = arguments.bool(forKey: "AnelliOpenSetup")
+        snapshotPath = arguments.string(forKey: "AnelliSnapshot")
         #endif
     }
 

@@ -16,9 +16,11 @@ final class AppController {
     private var statusItem: StatusItemController?
     private var scheduler: RefreshScheduler?
     private var settingsWindow: SettingsWindowController?
+    private var setupWindow: SetupWindowController?
     private var activationObserver: (any NSObjectProtocol)?
     private lazy var supervisor = AutoSwitchSupervisor(pidFile: Self.pidFile) { [weak self] event in self?.handle(event) }
     private lazy var addAccountFlow = AddAccountFlow(store: store) { [weak self] arguments in self?.signIn(arguments) }
+    private lazy var setupAddAccount = AddAccountFlow(store: store) { [weak self] arguments in self?.signIn(arguments) }
 
     init(options: LaunchOptions) {
         self.options = options
@@ -52,11 +54,20 @@ final class AppController {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in await self?.addAccountFlow.appBecameActive() }
+            Task { @MainActor in await self?.appBecameActive() }
         }
         Task {
             await store.refresh()
             openRequestedWindows()
+            await writeRequestedSnapshot()
+        }
+    }
+
+    private func appBecameActive() async {
+        await addAccountFlow.appBecameActive()
+        await setupAddAccount.appBecameActive()
+        if let setupWindow, setupWindow.window?.isVisible == true {
+            await setupWindow.model.check()
         }
     }
 
@@ -65,10 +76,25 @@ final class AppController {
             addAccount()
         } else if let tab = options.settingsTab.flatMap(SettingsTab.init(rawValue:)) {
             openSettings(tab)
+        } else if options.opensSetup || store.menuState(autoSwitch: settings.autoSwitch).needsSetup {
+            openSetup()
         }
         if options.opensMenu {
             statusItem?.openMenu()
         }
+    }
+
+    private func writeRequestedSnapshot() async {
+        #if DEBUG
+        guard let path = options.snapshotPath else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        let window = setupWindow?.window?.isVisible == true ? setupWindow?.window : NSApp.keyWindow ?? settingsWindow?.window
+        let target = window?.attachedSheet ?? window
+        if let target {
+            try? WindowSnapshot.write(target, to: URL(fileURLWithPath: path))
+        }
+        exit(0)
+        #endif
     }
 
     private func followRefreshInterval() {
@@ -148,7 +174,7 @@ final class AppController {
             toggleAutoSwitch: { [weak self] in self?.settings.autoSwitch.toggle() },
             addAccount: { [weak self] in self?.addAccount() },
             openSettings: { [weak self] in self?.openSettings(nil) },
-            setUp: { [weak self] in self?.openSettings(.general) }
+            setUp: { [weak self] in self?.openSetup() }
         )
     }
 
@@ -173,6 +199,24 @@ final class AppController {
     }
 
     private static let addAccountRequest = "addAccount"
+
+    private func openSetup() {
+        let controller = setupWindow ?? SetupWindowController(
+            model: SetupModel(
+                store: store,
+                addAccount: setupAddAccount,
+                environment: options.demo == nil ? SystemSetup() : DemoSetup()
+            ),
+            finish: { [weak self] in self?.finishSetup() }
+        )
+        setupWindow = controller
+        controller.show()
+    }
+
+    private func finishSetup() {
+        setupWindow?.close()
+        statusItem?.openMenu()
+    }
 
     private func addAccount() {
         openSettings(.accounts)

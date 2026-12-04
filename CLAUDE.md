@@ -16,7 +16,7 @@ A native macOS menu bar app for people with more than one Claude account. It sho
 - **Real cswap is read-only in tests and checks**: `list`, `status`, `config` (reading), `--help`. Anything that changes accounts or settings runs against `DemoCSwap` (`make demo`, the tests) or the fixtures. A real switch only happens when Alex asks.
 - Debug builds (Anelli Dev) run `cswap auto --json --dry-run`: they report, but never switch. Only Release switches for real.
 - Swift Testing throughout. Rules belong in AnelliCore with tests; the app target holds AppKit/SwiftUI and its own tests in `AnelliTests/`. A test that cannot fail is not a test.
-- Debug launch arguments: `-AnelliDemo <standard|nearLimit|signInAgain|empty>`, `-AnelliAppearance <light|dark>`, `-AnelliOpenMenu YES`, `-AnelliOpenSettings <general|menuBar|accounts|autoSwitch|addAccount>`, `-AnelliOpenSetup YES`.
+- Debug launch arguments: `-AnelliDemo <standard|nearLimit|signInAgain|empty>`, `-AnelliAppearance <light|dark>`, `-AnelliOpenMenu YES`, `-AnelliOpenSettings <general|menuBar|accounts|autoSwitch|addAccount>`, `-AnelliOpenSetup YES`, `-AnelliSnapshot <file.png>` (draws the open window into the file and quits; `make screenshots` uses it, so windows need no Screen Recording permission).
 
 ## Commands
 
