@@ -4,9 +4,9 @@ import AppKit
 @MainActor
 final class AccountRowView: NSView {
     enum Metrics {
-        static let width: CGFloat = 300
-        static let height: CGFloat = 44
-        static let meterLineStep: CGFloat = 15
+        static let width: CGFloat = 350
+        static let meterLineStep: CGFloat = 17
+        static let bottom: CGFloat = 2
         static let highlightInset: CGFloat = 5
         static let highlightRadius: CGFloat = ProcessInfo.processInfo.isOperatingSystemAtLeast(
             OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
@@ -16,24 +16,34 @@ final class AccountRowView: NSView {
         static let right: CGFloat = 15
         static let top: CGFloat = 5
         static let meterTop: CGFloat = 27
-        static let columnGap: CGFloat = 14
         static let labelWidth: CGFloat = 16
-        static let percentWidth: CGFloat = 26
-        static let partGap: CGFloat = 5
-        static let trackHeight: CGFloat = 3
+        static let partGap: CGFloat = 6
+        static let paceGap: CGFloat = 12
+        static let trackHeight: CGFloat = 4
 
         static var meterFont: NSFont {
-            .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+            .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        }
+
+        static var percentWidth: CGFloat {
+            textWidth("100%")
+        }
+
+        static var paceWidth: CGFloat {
+            Pace.allCases.map { textWidth($0.label) }.max() ?? 0
         }
 
         static func height(meterLines: Int) -> CGFloat {
-            height + CGFloat(max(meterLines, 1) - 1) * meterLineStep
+            meterTop + CGFloat(max(meterLines, 1)) * meterLineStep + bottom
+        }
+
+        static func textWidth(_ text: String) -> CGFloat {
+            ceil(NSAttributedString(string: text, attributes: [.font: meterFont]).size().width)
         }
     }
 
     static func labelWidth(for rows: [AccountRowContent]) -> CGFloat {
-        let labels = rows.flatMap { $0.leftColumn + [$0.session].compactMap(\.self) }.map(\.label)
-        let widest = labels.map { ceil(NSAttributedString(string: $0, attributes: [.font: Metrics.meterFont]).size().width) }.max()
+        let widest = rows.flatMap(\.meters).map { Metrics.textWidth($0.label) }.max()
         return max(Metrics.labelWidth, widest ?? 0)
     }
 

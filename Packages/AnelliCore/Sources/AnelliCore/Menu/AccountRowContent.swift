@@ -14,7 +14,7 @@ public struct RowStyle: Equatable, Sendable {
     }
 }
 
-public struct MeterColumn: Equatable, Sendable {
+public struct MeterLine: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case week
         case session
@@ -24,6 +24,7 @@ public struct MeterColumn: Equatable, Sendable {
     public let kind: Kind
     public let usedPercent: Int
     public let isOrange: Bool
+    public let pace: Pace?
 
     public var label: String {
         switch kind {
@@ -49,10 +50,16 @@ public struct MeterColumn: Equatable, Sendable {
         Double(usedPercent) / 100
     }
 
-    init(limit: UsageLimit, kind: Kind, style: RowStyle) {
+    init(limit: UsageLimit, kind: Kind, style: RowStyle, now: Date) {
         self.kind = kind
         usedPercent = limit.usedPercent
         isOrange = style.isOrange(limit.usedPercent)
+        pace = Pace(limit, now: now)
+    }
+
+    var spoken: String {
+        let used = "\(spokenName) \(usedPercent) percent used"
+        return pace.map { "\(used), \($0.spoken)" } ?? used
     }
 }
 
@@ -62,21 +69,15 @@ public struct AccountRowContent: Equatable, Sendable, Identifiable {
     public let plan: String?
     public let status: String
     public let isActive: Bool
-    public let week: MeterColumn?
-    public let session: MeterColumn?
-    public let models: [MeterColumn]
+    public let meters: [MeterLine]
     public let accessibilityLabel: String
 
     public var id: Int {
         number
     }
 
-    public var leftColumn: [MeterColumn] {
-        [week].compactMap(\.self) + models
-    }
-
     public var meterLines: Int {
-        max(leftColumn.count, session == nil ? 0 : 1, 1)
+        max(meters.count, 1)
     }
 
     public init(account: Account, style: RowStyle, now: Date, resetText: ResetText = ResetText()) {
@@ -84,14 +85,14 @@ public struct AccountRowContent: Equatable, Sendable, Identifiable {
         name = account.name
         plan = account.plan
         isActive = account.isActive
-        week = account.week.map { MeterColumn(limit: $0, kind: .week, style: style) }
-        session = account.session.map { MeterColumn(limit: $0, kind: .session, style: style) }
-        models = account.limits.compactMap { limit in
+        let models = account.limits.compactMap { limit -> MeterLine? in
             guard case let .model(name) = limit.kind else { return nil }
-            return MeterColumn(limit: limit, kind: .model(name), style: style)
+            return MeterLine(limit: limit, kind: .model(name), style: style, now: now)
         }
+        let week = account.week.map { MeterLine(limit: $0, kind: .week, style: style, now: now) }
+        let session = account.session.map { MeterLine(limit: $0, kind: .session, style: style, now: now) }
+        meters = [week].compactMap(\.self) + models + [session].compactMap(\.self)
         status = Self.status(for: account, now: now, resetText: resetText)
-        let meters = [week, session].compactMap(\.self) + models
         accessibilityLabel = Self.spoken(account: account, meters: meters, now: now, resetText: resetText)
     }
 
@@ -105,14 +106,12 @@ public struct AccountRowContent: Equatable, Sendable, Identifiable {
         return resetText.label(account.closest, now: now)
     }
 
-    static func spoken(account: Account, meters: [MeterColumn], now: Date, resetText: ResetText) -> String {
+    static func spoken(account: Account, meters: [MeterLine], now: Date, resetText: ResetText) -> String {
         var parts = [account.name]
         if let plan = account.plan {
             parts.append("\(plan) plan")
         }
-        for meter in meters {
-            parts.append("\(meter.spokenName) \(meter.usedPercent) percent used")
-        }
+        parts += meters.map(\.spoken)
         switch account.health {
         case .signInAgain:
             parts.append("sign in again")

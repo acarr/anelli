@@ -36,6 +36,43 @@ struct ResetTextTests {
     }
 }
 
+struct PaceTests {
+    let week: TimeInterval = 7 * 86400
+
+    func weekly(_ used: Int, elapsed share: Double) -> UsageLimit {
+        limit(.week, used, resetsIn: week * (1 - share))
+    }
+
+    @Test func halfwayThroughTheWeekHalfUsedIsOnPace() {
+        #expect(Pace(weekly(50, elapsed: 0.5), now: Clock.now) == .even)
+        #expect(Pace(weekly(55, elapsed: 0.5), now: Clock.now) == .even)
+        #expect(Pace(weekly(45, elapsed: 0.5), now: Clock.now) == .even)
+    }
+
+    @Test func moreThanFivePointsAwayIsOverOrUnder() {
+        #expect(Pace(weekly(56, elapsed: 0.5), now: Clock.now) == .over)
+        #expect(Pace(weekly(44, elapsed: 0.5), now: Clock.now) == .under)
+        #expect(Pace(weekly(0, elapsed: 0.9), now: Clock.now) == .under)
+        #expect(Pace(weekly(100, elapsed: 0.9), now: Clock.now) == .over)
+    }
+
+    @Test func aModelsOwnWeeklyLimitHasAPace() {
+        #expect(Pace(limit(.model("Fable"), 80, resetsIn: week / 2), now: Clock.now) == .over)
+    }
+
+    @Test func noPaceWhenItCannotBeKnown() {
+        #expect(Pace(weekly(10, elapsed: 0.02), now: Clock.now) == nil)
+        #expect(Pace(limit(.session, 90, resetsIn: 3600), now: Clock.now) == nil)
+        #expect(Pace(limit(.week, 30, resetsIn: nil), now: Clock.now) == nil)
+        #expect(Pace(limit(.week, 30, resetsIn: -60), now: Clock.now) == nil)
+        #expect(Pace(limit(.week, 30, resetsIn: week + 3600), now: Clock.now) == nil)
+    }
+
+    @Test func labelsReadAsPlainWords() {
+        #expect(Pace.allCases.map(\.label) == ["Under pace", "On pace", "Over pace"])
+    }
+}
+
 struct MeterDisplayTests {
     let pro = account(2, [limit(.week, 23), limit(.session, 88)], active: true)
     let ultra = account(1, [limit(.week, 61), limit(.model("Fable"), 20)], active: true)

@@ -102,19 +102,20 @@ struct AccountRowViewTests {
         #expect(row.accessibilityRole() == .radioButton)
         #expect(row.accessibilityLabel() == "Work, Ultra plan, weekly 61 percent used, ready")
         #expect((row.accessibilityValue() as? NSNumber)?.boolValue == true)
-        #expect(row.frame.size == NSSize(width: 300, height: 44))
+        #expect(row.frame.size == NSSize(width: 350, height: 46))
     }
 
-    @Test func aModelLimitAddsALineUnderTheWeek() throws {
+    @Test func eachLimitAddsALine() throws {
         let account = Account(number: 1, name: "Work", email: "work@example.com", plan: "Ultra",
                               limits: [UsageLimit(kind: .week, usedPercent: 61, resetsAt: nil),
-                                       UsageLimit(kind: .model("Fable"), usedPercent: 34, resetsAt: nil)],
+                                       UsageLimit(kind: .model("Fable"), usedPercent: 34, resetsAt: nil),
+                                       UsageLimit(kind: .session, usedPercent: 12, resetsAt: nil)],
                               isActive: true)
         let content = AccountRowContent(account: account, style: RowStyle(), now: Date())
         let row = AccountRowView(content: content) { _ in
             Issue.record("Measuring the row must not switch")
         }
-        #expect(row.frame.height == AccountRowView.Metrics.height + AccountRowView.Metrics.meterLineStep)
+        #expect(row.frame.height == 80)
         #expect(AccountRowView.labelWidth(for: [content]) > AccountRowView.Metrics.labelWidth)
     }
 
@@ -133,7 +134,7 @@ struct AccountRowViewTests {
         #expect(rows.count == 2)
         #expect(rows.map(\.labelWidth) == [rows[0].labelWidth, rows[0].labelWidth])
         #expect(rows[0].labelWidth > AccountRowView.Metrics.labelWidth)
-        #expect(rows.map(\.frame.height) == [59, 44])
+        #expect(rows.map(\.frame.height) == [63, 46])
     }
 
     @Test func highlightFollowsTheMenu() {

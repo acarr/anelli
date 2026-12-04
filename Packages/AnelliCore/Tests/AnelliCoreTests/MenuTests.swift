@@ -15,17 +15,34 @@ struct AccountRowTests {
         let work = try #require(rows().first)
         #expect(work.name == "Work")
         #expect(work.plan == "Ultra")
-        #expect(work.week?.label == "Wk")
-        #expect(work.week?.percentText == "61%")
-        #expect(work.session == nil)
+        #expect(work.meters.map(\.label) == ["Wk", "Fable"])
+        #expect(work.meters.first?.percentText == "61%")
         #expect(work.status == "Resets Tue")
     }
 
-    @Test func proRowHasBothMetersInTheirOwnColumns() throws {
+    @Test func proRowStacksTheSessionUnderTheWeek() throws {
         let personal = try rows()[1]
-        #expect(personal.week?.usedPercent == 23)
-        #expect(personal.session?.label == "5h")
-        #expect(personal.session?.usedPercent == 8)
+        #expect(personal.meters.map(\.label) == ["Wk", "5h"])
+        #expect(personal.meters.map(\.usedPercent) == [23, 8])
+    }
+
+    @Test func everyLimitGetsItsOwnLineWithTheSessionLast() {
+        let everything = Account(
+            number: 1,
+            name: "Work",
+            email: "work@example.com",
+            limits: [limit(.session, 40, resetsIn: 3600), limit(.model("Fable"), 70, resetsIn: 86400), limit(.week, 20, resetsIn: 86400)],
+            isActive: true
+        )
+        let row = AccountRowContent(account: everything, style: RowStyle(), now: Clock.now, resetText: text)
+        #expect(row.meters.map(\.label) == ["Wk", "Fable", "5h"])
+        #expect(row.meterLines == 3)
+    }
+
+    @Test func weeklyLinesSayTheirPaceAndTheSessionDoesNot() throws {
+        let all = try rows()
+        #expect(all[0].meters.map(\.pace) == [.over, .under])
+        #expect(all[1].meters.map(\.pace) == [.under, nil])
     }
 
     @Test func fableGetsItsOwnMeterUnderTheWeek() throws {
@@ -37,34 +54,32 @@ struct AccountRowTests {
             isActive: true
         )
         let row = AccountRowContent(account: fableHeavy, style: RowStyle(), now: Clock.now, resetText: text)
-        #expect(row.week?.usedPercent == 20)
-        #expect(row.session == nil)
-        #expect(row.models.map(\.label) == ["Fable"])
-        #expect(row.models.first?.usedPercent == 70)
-        #expect(row.leftColumn.map(\.label) == ["Wk", "Fable"])
+        #expect(row.meters.map(\.label) == ["Wk", "Fable"])
+        #expect(row.meters.map(\.usedPercent) == [20, 70])
         #expect(row.meterLines == 2)
         #expect(row.status == "Resets in 1h")
     }
 
-    @Test func meterLinesCountTheTallerColumn() throws {
+    @Test func meterLinesCountEveryLimitAndKeepOneForNone() throws {
         let all = try rows()
         #expect(all[0].meterLines == 2)
-        #expect(all[1].meterLines == 1)
-        #expect(all[1].models.isEmpty)
+        #expect(all[1].meterLines == 2)
+        #expect(all[2].meterLines == 2)
+        #expect(all[5].meters.isEmpty)
         #expect(all[5].meterLines == 1)
     }
 
     @Test func barsTurnOrangeAtTheWarningThreshold() throws {
         let work = try #require(rows(warnAt: 61).first)
-        #expect(work.week?.isOrange == true)
-        #expect(try #require(rows(warnAt: 62).first).week?.isOrange == false)
+        #expect(work.meters.map(\.isOrange) == [true, false])
+        #expect(try #require(rows(warnAt: 62).first).meters.first?.isOrange == false)
         let noOrange = AccountRowContent(
             account: try #require(Fixture.accounts("list-mixed.json").first),
             style: RowStyle(warnAt: 50, orangeNearLimit: false),
             now: Clock.now,
             resetText: text
         )
-        #expect(noOrange.week?.isOrange == false)
+        #expect(noOrange.meters.first?.isOrange == false)
     }
 
     @Test func expiredLoginKeepsItsLastMetersAndAsksToSignIn() throws {
@@ -77,13 +92,12 @@ struct AccountRowTests {
         let all = try rows()
         #expect(all[4].status == "API key")
         #expect(all[5].status == "Usage unavailable")
-        #expect(all[5].week == nil)
     }
 
     @Test func accessibilityReadsLikeASentence() throws {
         let all = try rows()
-        #expect(all[0].accessibilityLabel == "Work, Ultra plan, weekly 61 percent used, Fable 30 percent used, resets Tuesday")
-        #expect(all[1].accessibilityLabel.hasPrefix("Personal, Pro plan, weekly 23 percent used, 5-hour 8 percent used, resets"))
+        #expect(all[0].accessibilityLabel == "Work, Ultra plan, weekly 61 percent used, over pace, Fable 30 percent used, under pace, resets Tuesday")
+        #expect(all[1].accessibilityLabel.hasPrefix("Personal, Pro plan, weekly 23 percent used, under pace, 5-hour 8 percent used, resets"))
         #expect(all[0].isActive)
         #expect(!all[1].isActive)
     }
@@ -100,7 +114,7 @@ struct MenuPlanTests {
         let accounts = try Fixture.accounts("list-mixed.json")
         let shape = entries(MenuState(phase: .ready, accounts: accounts, updatedAt: Clock.now)).map(\.shapeKey)
         #expect(shape == [
-            "header", "account-1-2", "account-2-1", "account-3-1", "account-4-1", "account-5-1", "account-6-1", "info",
+            "header", "account-1-2", "account-2-2", "account-3-2", "account-4-2", "account-5-1", "account-6-1", "info",
             "separator", "best", "auto", "separator", "add", "settings", "separator", "quit",
         ])
     }

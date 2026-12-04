@@ -89,38 +89,38 @@ final class AccountRowCanvas: NSView {
     }
 
     private func drawMeters(palette: RowPalette) {
-        let columnWidth = (bounds.width - Metrics.textLeft - Metrics.right - Metrics.columnGap) / 2
-        for (line, meter) in content.leftColumn.enumerated() {
-            let top = Metrics.meterTop + CGFloat(line) * Metrics.meterLineStep
-            drawMeter(meter, at: NSPoint(x: Metrics.textLeft, y: top), width: columnWidth, palette: palette)
-        }
-        if let session = content.session {
-            let origin = NSPoint(x: Metrics.textLeft + columnWidth + Metrics.columnGap, y: Metrics.meterTop)
-            drawMeter(session, at: origin, width: columnWidth, palette: palette)
+        for (line, meter) in content.meters.enumerated() {
+            drawMeter(meter, top: Metrics.meterTop + CGFloat(line) * Metrics.meterLineStep, palette: palette)
         }
     }
 
-    private func drawMeter(_ meter: MeterColumn, at origin: NSPoint, width: CGFloat, palette: RowPalette) {
+    private func drawMeter(_ meter: MeterLine, top: CGFloat, palette: RowPalette) {
         let font = Metrics.meterFont
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: palette.secondary]
         let lineHeight = ceil(font.ascender - font.descender)
-        let label = NSAttributedString(string: meter.label, attributes: [.font: font, .foregroundColor: palette.secondary])
-        label.draw(at: origin)
+        NSAttributedString(string: meter.label, attributes: attributes).draw(at: NSPoint(x: Metrics.textLeft, y: top))
 
-        let percent = NSAttributedString(string: meter.percentText, attributes: [.font: font, .foregroundColor: palette.secondary])
-        let percentWidth = ceil(percent.size().width)
-        percent.draw(at: NSPoint(x: origin.x + width - percentWidth, y: origin.y))
+        let paceRight = bounds.width - Metrics.right
+        if let pace = meter.pace {
+            let paceText = NSAttributedString(string: pace.label, attributes: attributes)
+            paceText.draw(at: NSPoint(x: paceRight - ceil(paceText.size().width), y: top))
+        }
 
-        let trackX = origin.x + labelWidth + Metrics.partGap
-        let trackWidth = width - labelWidth - Metrics.percentWidth - 2 * Metrics.partGap
-        let trackY = origin.y + (lineHeight - Metrics.trackHeight) / 2
-        let track = NSRect(x: trackX, y: trackY, width: trackWidth, height: Metrics.trackHeight)
+        let percentRight = paceRight - Metrics.paceWidth - Metrics.paceGap
+        let percent = NSAttributedString(string: meter.percentText, attributes: attributes)
+        percent.draw(at: NSPoint(x: percentRight - ceil(percent.size().width), y: top))
+
+        let trackX = Metrics.textLeft + labelWidth + Metrics.partGap
+        let trackWidth = percentRight - Metrics.percentWidth - Metrics.partGap - trackX
+        let track = NSRect(x: trackX, y: top + (lineHeight - Metrics.trackHeight) / 2, width: trackWidth, height: Metrics.trackHeight)
+        let radius = Metrics.trackHeight / 2
         palette.track.setFill()
-        NSBezierPath(roundedRect: track, xRadius: 1.5, yRadius: 1.5).fill()
+        NSBezierPath(roundedRect: track, xRadius: radius, yRadius: radius).fill()
         guard meter.fill > 0 else { return }
         var filled = track
         filled.size.width = max(trackWidth * min(meter.fill, 1), Metrics.trackHeight)
         palette.fill(orange: meter.isOrange).setFill()
-        NSBezierPath(roundedRect: filled, xRadius: 1.5, yRadius: 1.5).fill()
+        NSBezierPath(roundedRect: filled, xRadius: radius, yRadius: radius).fill()
     }
 
     private static let truncating: NSParagraphStyle = {
