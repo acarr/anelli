@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MenuBarPane: View {
     @Bindable var settings: AppSettings
+    let store: AccountStore
 
     private static let percentageFooter = "Closest Limit follows the most-used limit: usually the 5-hour session on Pro and Max, "
         + "and the week on Ultra. Two Bars always shows both."
@@ -49,7 +50,7 @@ struct MenuBarPane: View {
             }
             .pickerStyle(.segmented)
             Picker("Meter follows", selection: $settings.meterSource) {
-                ForEach(MeterSource.allCases, id: \.self) { source in
+                ForEach(MeterSource.choices(for: store.accounts, keeping: settings.meterSource), id: \.self) { source in
                     Text(source.title).tag(source)
                 }
             }

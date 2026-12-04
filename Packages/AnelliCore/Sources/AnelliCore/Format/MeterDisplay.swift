@@ -90,6 +90,7 @@ public struct MeterDisplay: Equatable, Sendable {
         case .closest: account.closest
         case .week: account.week ?? account.closest
         case .session: account.session ?? account.closest
+        case let .model(name): account.limits.first { $0.kind == .model(name) } ?? account.closest
         }
     }
 

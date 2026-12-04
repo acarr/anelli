@@ -97,7 +97,7 @@ final class SettingsWindowController: NSWindowController {
                 chooseCSwap: context.actions.chooseCSwap
             ))
         case .menuBar:
-            AnyView(MenuBarPane(settings: context.settings))
+            AnyView(MenuBarPane(settings: context.settings, store: context.store))
         case .accounts:
             AnyView(AccountsPane(
                 store: context.store,

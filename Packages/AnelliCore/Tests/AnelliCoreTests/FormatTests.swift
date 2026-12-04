@@ -71,6 +71,25 @@ struct MeterDisplayTests {
         #expect(MeterDisplay.make(for: pro, options: MeterOptions(source: .week)).fill == 0.23)
     }
 
+    @Test func modelSourceFollowsThatLimitAndFallsBackWithoutIt() {
+        #expect(MeterDisplay.make(for: ultra, options: MeterOptions(source: .model("Fable"))).fill == 0.2)
+        #expect(MeterDisplay.make(for: pro, options: MeterOptions(source: .model("Fable"))).fill == 0.88)
+    }
+
+    @Test func meterChoicesListOnlyTheModelsAnAccountHas() {
+        let fixed: [MeterSource] = [.closest, .week, .session]
+        #expect(MeterSource.choices(for: [pro], keeping: .closest) == fixed)
+        #expect(MeterSource.choices(for: [pro, ultra, ultra], keeping: .week) == fixed + [.model("Fable")])
+        #expect(MeterSource.choices(for: [], keeping: .model("Fable")) == fixed + [.model("Fable")])
+    }
+
+    @Test func meterSourceIsSavedAsText() {
+        #expect(MeterSource(rawValue: MeterSource.model("Fable").rawValue) == .model("Fable"))
+        #expect(MeterSource(rawValue: "week") == .week)
+        #expect(MeterSource(rawValue: "model:") == nil)
+        #expect(MeterSource(rawValue: "fortnight") == nil)
+    }
+
     @Test func twoBarsShowWeekOnTopAndSessionBelow() {
         let display = MeterDisplay.make(for: pro, options: MeterOptions(style: .twoBars, source: .week))
         #expect(display.fill == 0.23)

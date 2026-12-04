@@ -15,6 +15,7 @@ public actor DemoCSwap: CommandRunning {
         var plan: String
         var session: (used: Double, resetsIn: TimeInterval?)?
         var week: (used: Double, resetsIn: TimeInterval)
+        var fable: Double?
         var disabled = false
         var signInAgain = false
     }
@@ -139,6 +140,9 @@ public actor DemoCSwap: CommandRunning {
         if let session = slot.session {
             usage["fiveHour"] = window(session.used, resetsIn: session.resetsIn)
         }
+        if let fable = slot.fable {
+            usage["scoped"] = [window(fable, resetsIn: slot.week.resetsIn).merging(["name": "Fable"]) { first, _ in first }]
+        }
         var row: [String: Any] = [
             "number": slot.number,
             "email": slot.email,
@@ -181,7 +185,7 @@ public actor DemoCSwap: CommandRunning {
     private static func slots(for scenario: Scenario) -> [Slot] {
         let hour: TimeInterval = 3600
         var slots = [
-            Slot(number: 1, email: "work@example.com", alias: "Work", plan: "Ultra", session: nil, week: (61, 4 * 24 * hour)),
+            Slot(number: 1, email: "work@example.com", alias: "Work", plan: "Ultra", session: nil, week: (61, 4 * 24 * hour), fable: 34),
             Slot(
                 number: 2, email: "personal@example.com", alias: "Personal", plan: "Pro",
                 session: (8, 2 * hour), week: (23, 2 * 24 * hour)
