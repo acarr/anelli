@@ -142,12 +142,12 @@ public actor DemoCSwap: CommandRunning {
     }
 
     private func row(_ slot: Slot) -> [String: Any] {
-        var usage: [String: Any] = ["sevenDay": window(slot.week.used, resetsIn: slot.week.resetsIn)]
+        var usage: [String: Any] = ["sevenDay": weeklyWindow(slot.week.used, resetsIn: slot.week.resetsIn)]
         if let session = slot.session {
             usage["fiveHour"] = window(session.used, resetsIn: session.resetsIn)
         }
         if let fable = slot.fable {
-            usage["scoped"] = [window(fable, resetsIn: slot.week.resetsIn).merging(["name": "Fable"]) { first, _ in first }]
+            usage["scoped"] = [weeklyWindow(fable, resetsIn: slot.week.resetsIn).merging(["name": "Fable"]) { first, _ in first }]
         }
         var row: [String: Any] = [
             "number": slot.number,
@@ -167,6 +167,18 @@ public actor DemoCSwap: CommandRunning {
         let reset: Any = resetsIn.map { Date.ISO8601FormatStyle().format(now().addingTimeInterval($0)) } ?? NSNull()
         return ["pct": used, "resetsAt": reset]
     }
+
+    private func weeklyWindow(_ used: Double, resetsIn: TimeInterval) -> [String: Any] {
+        var window = window(used, resetsIn: resetsIn)
+        let elapsed = Self.week - resetsIn
+        if elapsed >= Self.quietAfterReset {
+            window["expectedPct"] = (elapsed / Self.week * 1000).rounded() / 10
+        }
+        return window
+    }
+
+    private static let week: TimeInterval = 7 * 24 * 3600
+    private static let quietAfterReset: TimeInterval = 24 * 3600
 
     private func reference(_ number: Int?) -> Any {
         guard let slot = slots.first(where: { $0.number == number }) else { return NSNull() }

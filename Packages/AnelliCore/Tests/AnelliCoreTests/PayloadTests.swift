@@ -17,6 +17,14 @@ struct PayloadTests {
         #expect(accounts[0].loginExpiresAt != nil)
     }
 
+    @Test func weeklyLimitsCarryClaudeSwapsEvenSpread() throws {
+        let accounts = try Fixture.accounts("list-real-ultra.json")
+        #expect(accounts[0].limits.map(\.evenPercent) == [81.1, 81.1])
+        #expect(accounts[0].limits.map(Pace.init) == [.under, .under])
+        #expect(accounts[1].limits.map(\.evenPercent) == [nil, nil])
+        #expect(accounts[1].limits.map(Pace.init) == [nil, nil])
+    }
+
     @Test func fableIsAModelLimitThatCountsTowardClosest() throws {
         let work = try #require(try Fixture.accounts("list-mixed.json").first)
         #expect(work.limits.contains { $0.kind == .model("Fable") && $0.usedPercent == 30 })

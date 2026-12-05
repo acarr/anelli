@@ -50,11 +50,11 @@ public struct MeterLine: Equatable, Sendable {
         Double(usedPercent) / 100
     }
 
-    init(limit: UsageLimit, kind: Kind, style: RowStyle, now: Date) {
+    init(limit: UsageLimit, kind: Kind, style: RowStyle) {
         self.kind = kind
         usedPercent = limit.usedPercent
         isOrange = style.isOrange(limit.usedPercent)
-        pace = Pace(limit, now: now)
+        pace = Pace(limit)
     }
 
     var spoken: String {
@@ -87,10 +87,10 @@ public struct AccountRowContent: Equatable, Sendable, Identifiable {
         isActive = account.isActive
         let models = account.limits.compactMap { limit -> MeterLine? in
             guard case let .model(name) = limit.kind else { return nil }
-            return MeterLine(limit: limit, kind: .model(name), style: style, now: now)
+            return MeterLine(limit: limit, kind: .model(name), style: style)
         }
-        let week = account.week.map { MeterLine(limit: $0, kind: .week, style: style, now: now) }
-        let session = account.session.map { MeterLine(limit: $0, kind: .session, style: style, now: now) }
+        let week = account.week.map { MeterLine(limit: $0, kind: .week, style: style) }
+        let session = account.session.map { MeterLine(limit: $0, kind: .session, style: style) }
         meters = [week].compactMap(\.self) + models + [session].compactMap(\.self)
         status = Self.status(for: account, now: now, resetText: resetText)
         accessibilityLabel = Self.spoken(account: account, meters: meters, now: now, resetText: resetText)

@@ -30,12 +30,14 @@ public struct UsagePayload: Decodable, Sendable, Equatable {
 public struct WindowPayload: Decodable, Sendable, Equatable {
     public let pct: Double?
     public let resetsAt: String?
+    public let expectedPct: Double?
 }
 
 public struct ScopedWindowPayload: Decodable, Sendable, Equatable {
     public let name: String
     public let pct: Double?
     public let resetsAt: String?
+    public let expectedPct: Double?
 }
 
 public struct PlanPayload: Decodable, Sendable, Equatable {

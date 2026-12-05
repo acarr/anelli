@@ -10,11 +10,13 @@ public struct UsageLimit: Equatable, Sendable {
     public let kind: Kind
     public var usedPercent: Int
     public var resetsAt: Date?
+    public var evenPercent: Double?
 
-    public init(kind: Kind, usedPercent: Int, resetsAt: Date?) {
+    public init(kind: Kind, usedPercent: Int, resetsAt: Date?, evenPercent: Double? = nil) {
         self.kind = kind
         self.usedPercent = min(max(usedPercent, 0), 100)
         self.resetsAt = resetsAt
+        self.evenPercent = evenPercent
     }
 }
 
@@ -106,7 +108,7 @@ extension Account {
             limits.append(limit)
         }
         for window in usage.scoped ?? [] {
-            let payload = WindowPayload(pct: window.pct, resetsAt: window.resetsAt)
+            let payload = WindowPayload(pct: window.pct, resetsAt: window.resetsAt, expectedPct: window.expectedPct)
             if let limit = UsageLimit(kind: .model(window.name), window: payload) {
                 limits.append(limit)
             }
@@ -130,7 +132,8 @@ extension UsageLimit {
         self.init(
             kind: kind,
             usedPercent: Int(percent.rounded()),
-            resetsAt: window.resetsAt.flatMap(CSwapDate.parse)
+            resetsAt: window.resetsAt.flatMap(CSwapDate.parse),
+            evenPercent: window.expectedPct
         )
     }
 }

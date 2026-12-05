@@ -12,9 +12,9 @@
       "active": true,
       "usageStatus": "ok",
       "usage": {
-        "sevenDay": { "pct": 61.0, "resetsAt": "2026-12-08T15:00:00.356700+00:00", "countdown": "3d 22h", "clock": "Dec 8 10:00" },
+        "sevenDay": { "pct": 61.0, "resetsAt": "2026-12-08T15:00:00.356700+00:00", "countdown": "3d 22h", "clock": "Dec 8 10:00", "expectedPct": 44.0, "aheadOfPace": true },
         "scoped": [
-          { "pct": 30.0, "resetsAt": "2026-12-08T15:00:00.356850+00:00", "name": "Fable" }
+          { "pct": 30.0, "resetsAt": "2026-12-08T15:00:00.356850+00:00", "expectedPct": 44.0, "aheadOfPace": false, "name": "Fable" }
         ]
       },
       "loginExpiresAt": "2026-12-31T08:43:50Z",
@@ -33,7 +33,7 @@
       "usageStatus": "ok",
       "usage": {
         "fiveHour": { "pct": 8.0, "resetsAt": "2026-12-04T19:15:00Z" },
-        "sevenDay": { "pct": 23.4, "resetsAt": "2026-12-06T09:00:00Z" }
+        "sevenDay": { "pct": 23.4, "resetsAt": "2026-12-06T09:00:00Z", "expectedPct": 76.2, "aheadOfPace": false }
       },
       "plan": { "label": "Pro", "tier": "default_claude_pro", "expired": false, "fetchedAt": "2026-12-04T05:32:25Z" },
       "usageFetchedAt": "2026-12-04T16:58:00Z",

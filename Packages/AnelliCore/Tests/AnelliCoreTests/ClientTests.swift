@@ -119,6 +119,11 @@ struct DemoCSwapTests {
         #expect(try await client.config().value(for: "autoswitch.threshold")?.number == 80)
     }
 
+    @Test func demoWeeksCarryAnEvenSpreadFromTheSecondDay() async throws {
+        let accounts = try await CSwapClient(executable: executable, runner: DemoCSwap(now: { Clock.now })).accounts()
+        #expect(accounts.map { $0.limits.map(\.evenPercent) } == [[42.9, 42.9], [71.4, nil], [14.3, nil]])
+    }
+
     @Test func demoScenarios() async throws {
         let near = CSwapClient(executable: executable, runner: DemoCSwap(scenario: .nearLimit, now: { Clock.now }))
         let active = try #require(try await near.accounts().first { $0.isActive })
