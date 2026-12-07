@@ -1,19 +1,14 @@
 # Anelli
 
-A small macOS menu bar app that shows how much of each Claude account's usage
-limits you've used, and switches accounts in one click.
+The macOS menu bar apps for tracking your Claude Code usage are pretty ugly. They all have layered cards of data with outlines and big numbers and it’s this fat bold text and I can’t stand them. And the ones that do try to fit in with macOS make these big long menus with charts and lots of rows and they’re hard to read and pretty ridiculous. And then the settings screens... don’t get me started on the settings screens.
 
-Anelli is a front end for [claude-swap](https://github.com/realiti4/claude-swap)
-(`cswap`) by Onur Cetinkol. claude-swap does the real work: it saves your
-Claude Code logins, reads usage, and switches accounts. Anelli shows what it
-reports and tells it what to do. Anelli never reads your credentials itself.
+Anelli is just a simple, very native, macOS menu bar app that shows how much of your Claude account limits you’ve used. It works off of [claude-swap](https://github.com/realiti4/claude-swap) (`cswap`) by Onur Cetinkol, which is an excellent little tool for managing multiple Claude instances. This is an iteration on the menu bar utility that ships with `cswap`.
 
 ## Requirements
 
 - macOS 14 or later
 - [Claude Code](https://claude.com/claude-code), signed in
-- [claude-swap](https://github.com/realiti4/claude-swap) 1.4 or later
-  (Anelli can install it for you)
+- [claude-swap](https://github.com/realiti4/claude-swap) 1.4 or later (Anelli can install it for you)
 
 ## Install
 
